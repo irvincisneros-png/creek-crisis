@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creek Crisis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a playful science adventure game for Year 7; clear, bold and confident.
+   IDEA: an arcade cabinet with a hand-drawn creek world and a virtual lab bench inside it.
+   PICTURE: the canvas game itself: map, particle catcher, lab bench, coolamon, desal plant, creek tank.
+   COLOUR and TYPE: deep creek teal housing, warm wood bench, hazard orange accent; Baloo 2 titles, Nunito body.
+   LAYOUT: header with stars, game screen, instruction bar with controls beneath; stacks on phones. */
+:root{color-scheme:dark;--bg:#08222a;--panel:#113a44;--ink:#eef8f6;--soft:#a7cbc9;--haz:#ff8a2a;--ok:#2fb86f;--bad:#e5533f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1100px 600px at 50% -15%,#1b5966,#08222a 65%) fixed;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:auto;padding:14px 16px 10px}
+h1{font:800 clamp(28px,5vw,40px)/1 "Baloo 2",sans-serif;margin:0;color:#fff;letter-spacing:.5px}
+h1 span{color:var(--haz)}
+.sp{flex:1}
+.pill{background:#ffffff16;border-radius:99px;padding:6px 14px;font-weight:800;font-size:15px}
+#starc{color:#ffd23f}
+.wrap{max-width:min(1100px,calc((100vh - 170px) * 1.613));margin:auto;padding:0 16px 40px}header{max-width:min(1100px,max(640px,calc((100vh - 170px) * 1.613)))}
+.screen{border-radius:18px;overflow:hidden;box-shadow:0 22px 50px #0009,0 0 0 5px #1f5562,0 0 0 9px #0d2d35}
+canvas{display:block;width:100%;aspect-ratio:1000/620;touch-action:none;background:#0d2a33;cursor:pointer}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel);border-radius:16px;padding:10px 16px;margin-top:10px}
+#info{font-size:15px;line-height:1.4}#info b{color:#ffc27a}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.btn{border:0;border-radius:12px;padding:10px 16px;font:800 16px Nunito,sans-serif;cursor:pointer;min-height:44px;background:#ffffff1f;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+.btn:hover{background:#ffffff30}
+.btn.go{background:var(--haz);color:#2a1300}.btn.go:hover{background:#ffa255}
+.btn:focus-visible,input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+.rng{display:flex;align-items:center;gap:10px;font-weight:800;background:#ffffff14;padding:6px 14px;border-radius:12px;min-height:44px}
+.rng input{width:170px;accent-color:var(--haz)}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#03141acc;padding:16px;z-index:5}
+.modal.on{display:grid}
+.dlg{background:#fffdf7;color:#0b2a30;border-radius:20px;max-width:620px;width:100%;padding:24px 26px;max-height:92vh;overflow:auto;box-shadow:0 20px 60px #000a}
+.dlg h2{font:800 30px/1.1 "Baloo 2",sans-serif;margin:0 0 10px;color:#0e5e6f}
+.dlg p{margin:.4em 0 .8em}
+.dlg .q{font-weight:800;font-size:19px}
+.ch{display:grid;gap:8px}
+.dlg .btn{background:#e6f1ef;color:#0b2a30;text-align:left}.dlg .btn:hover{background:#d3e8e5}
+.dlg .btn.go{background:var(--haz);color:#2a1300;text-align:center}
+.dlg .btn.right{background:var(--ok);color:#fff}.dlg .btn.wrong{background:var(--bad);color:#fff}
+.dlg .btn:disabled{cursor:default}
+.ok{color:var(--ok)}.no{color:var(--bad)}
+.nx{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.stars{font-size:58px;letter-spacing:6px;line-height:1;margin:6px 0 10px}.stars i{font-style:normal;color:#d9d4c4;display:inline-block}.stars i.on{color:#f5b400;text-shadow:0 3px 0 #c98a00;animation:pop .5s cubic-bezier(.3,1.8,.5,1) backwards}@keyframes pop{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1)}}.dlg{animation:rise .35s cubic-bezier(.2,1.3,.5,1)}@keyframes rise{from{transform:translateY(30px) scale(.94);opacity:0}}@media(prefers-reduced-motion:reduce){.stars i.on,.dlg{animation:none}}
+.dlg input[type=text],.dlg textarea{width:100%;font:700 17px Nunito,sans-serif;padding:10px 12px;border:2px solid #9cc6c2;border-radius:12px;background:#fff;color:#0b2a30}
+.dlg textarea{min-height:150px;font-size:14px;font-weight:600}
+.small{font-size:14px;color:#4d6b6f}
+#toast{position:fixed;left:50%;top:86px;transform:translate(-50%,-20px);opacity:0;visibility:hidden;pointer-events:none;background:#0b2a30;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;max-width:min(92vw,640px);box-shadow:0 10px 30px #0008;transition:transform .3s,opacity .3s,visibility .3s;z-index:6;border:3px solid #fff3}
+#toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}#toast.bad{border-color:var(--bad)}#toast.good{border-color:var(--ok)}
+@media(max-width:720px){.bar{grid-template-columns:1fr}#ctl{justify-content:flex-start}.rng input{width:120px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Creek <span>Crisis</span></h1><div class="sp"></div><span class="pill" id="who"></span><span class="pill" id="starc">★ 0 / 15</span><button class="btn" id="snd" aria-pressed="true">Sound on</button><button class="btn" id="mapb">Map</button><button class="btn" id="repb">My report</button></header>
+<div class="wrap">
+  <div class="screen"><canvas id="cv" width="1000" height="620" aria-label="Creek Crisis game screen"></canvas></div>
+  <div class="bar"><div id="info">Loading…</div><div id="ctl"></div></div>
+</div>
+<div class="modal" id="modal"><div class="dlg" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),X=cv.getContext('2d'),W=1000,H=620;
+function fit(){const d=Math.min(2,devicePixelRatio||1);cv.width=W*d;cv.height=H*d;X.setTransform(d,0,0,d,0,0)}fit();
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let G={name:'',stars:{},log:{}};
+try{const s=JSON.parse(localStorage.getItem('creekcrisis2')||'null');if(s&&s.stars)G=s}catch(e){}
+let CANSAVE=true;const save=()=>{try{localStorage.setItem('creekcrisis2',JSON.stringify(G))}catch(e){CANSAVE=false}};save();
+const IMG={},ART=['map','map_clean','lab','country','desal','creek','micro'],SPR=['coolamon','guide'];
+for(const n of ART){const i=new Image();i.src='art/'+n+'.jpg';IMG[n]=i}for(const n of SPR){const i=new Image();i.src='art/'+n+'_k.png';IMG[n]=i}
+const imgOk=n=>IMG[n]&&IMG[n].complete&&IMG[n].naturalWidth>0;
+function cover(n,dim=0){if(!imgOk(n))return false;const im=IMG[n],s=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;X.drawImage(im,(W-w)/2,(H-h)/2,w,h);if(dim){X.fillStyle=`rgba(4,22,30,${dim})`;X.fillRect(0,0,W,H)}return true}
+let AC=null,NZ=null;const SND={pour:0};
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,type,a,d,t0=0,f2){const A=ac(),t=A.currentTime+t0,o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d*.8);o.connect(g);g.connect(A.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(a,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o.stop(t+d+.02)}
+function sfx(k){if(G.mute)return;try{
+ if(k==='good'){tone(660,'triangle',.22,.18);tone(990,'triangle',.22,.3,.09)}
+ else if(k==='bad'){tone(220,'sawtooth',.12,.32,0,110)}
+ else if(k==='pop'){tone(480,'sine',.25,.12,0,1300)}
+ else if(k==='click'){tone(900,'square',.05,.05)}
+ else if(k==='clink'){tone(2100,'sine',.12,.35);tone(2900,'sine',.06,.25,.02)}
+ else if(k==='whoosh'){tone(300,'sine',.08,.35,0,1200)}
+ else if(k==='win'){[523,659,784,1047].forEach((f,i)=>tone(f,'triangle',.2,.45,i*.13))}
+ else if(k==='star'){tone(1200,'triangle',.18,.25,0,1800)}
+}catch(e){}}
+function pourSnd(f){try{if(!AC)return;if(!NZ){const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=AC.createBufferSource();src.buffer=b;src.loop=true;const fl=AC.createBiquadFilter();fl.type='bandpass';fl.Q.value=1.4;const g=AC.createGain();g.gain.value=0;src.connect(fl);fl.connect(g);g.connect(AC.destination);src.start();NZ={fl,g}}
+ if(f)NZ.fl.frequency.setTargetAtTime(f,AC.currentTime,.05);NZ.g.gain.setTargetAtTime(f&&!G.mute?.16:0,AC.currentTime,.06)}catch(e){}}
+const POP=[];let SHAKE=0,FADE=0,SAY={t:'',life:0,x:-200};
+function popup(t,x,y,c='#fff',sz=26){POP.push({t,x,y,c,sz,life:1.1})}
+function shake(a=10){SHAKE=a}
+function say(t,secs=7){SAY.t=t;SAY.life=secs}
+function shade(c,p){if(c[0]!=='#')return c;const n=parseInt(c.slice(1,7),16),f=v=>Math.max(0,Math.min(255,Math.round(v+p*2.55)));return '#'+[n>>16,n>>8&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')+c.slice(7)}
+
+/* ---------- UI ---------- */
+function info(h){$('#info').innerHTML=h}
+function controls(list){const c=$('#ctl');c.innerHTML='';for(const b of list){let e;
+  if(b.range){e=document.createElement('label');e.className='rng';e.innerHTML=`<span>${b.t}</span><input type="range" min="${b.min}" max="${b.max}" value="${b.v}"><span class="rv">${b.v}${b.u||''}</span>`;const i=e.querySelector('input'),o=e.querySelector('.rv');i.oninput=()=>{o.textContent=i.value+(b.u||'');b.range(+i.value)};b.el=i;b.out=o}
+  else{e=document.createElement('button');e.className='btn '+(b.cls||'');e.textContent=b.t;
+    if(b.hold){const on=ev=>{ev.preventDefault();b.hold(true)},off=()=>b.hold(false);e.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel','blur'].forEach(n=>e.addEventListener(n,off));e.addEventListener('keydown',ev=>{if(ev.key===' '||ev.key==='Enter'){ev.preventDefault();b.hold(true)}});e.addEventListener('keyup',ev=>{if(ev.key===' '||ev.key==='Enter')b.hold(false)});e.title='Hold down (mouse, touch, or Space key)'}else e.onclick=b.fn}
+  c.append(e)}return list}
+let toastT;function toast(m,k=''){if(k==='bad')sfx('bad');if(k==='good')sfx('good');const t=$('#toast');t.textContent=m;t.className='on '+k;clearTimeout(toastT);toastT=setTimeout(()=>t.className=k,3200)}
+const modalOn=()=>$('#modal').classList.contains('on');
+function modal(html){const m=$('#modal'),d=m.querySelector('.dlg');d.innerHTML=html;m.classList.add('on');$('header').inert=true;$('.wrap').inert=true;setTimeout(()=>{const f=d.querySelector('input,textarea:not([readonly]),button');if(f&&!d.contains(document.activeElement))f.focus()},30);return d}
+function closeM(){$('#modal').classList.remove('on');$('header').inert=false;$('.wrap').inert=false}
+function ask(q,opts,ans,why,cb){const o=shuffle(opts.map((t,i)=>({t,i})));
+  const d=modal(`<h2>Quick check</h2><p class="q">${q}</p><div class="ch">${o.map(x=>`<button class="btn c1" data-i="${x.i}">${x.t}</button>`).join('')}</div><p class="fb"></p><div class="nx"></div>`);
+  d.querySelectorAll('.c1').forEach(b=>b.onclick=()=>{const ok=+b.dataset.i===ans;d.querySelectorAll('.c1').forEach(x=>{x.disabled=true;if(+x.dataset.i===ans)x.classList.add('right')});if(!ok)b.classList.add('wrong');sfx(ok?'good':'bad');
+    d.querySelector('.fb').innerHTML=(ok?'<b class="ok">Correct!</b> ':'<b class="no">Not quite.</b> ')+why;
+    const n=document.createElement('button');n.className='btn go';n.textContent='Continue';n.onclick=()=>{closeM();cb(ok)};d.querySelector('.nx').append(n);n.focus()})}
+function chain(qs,cb,i=0,c=0){if(i>=qs.length)return cb(c);const q=qs[i];ask(q[0],q[1],0,q[2],ok=>chain(qs,cb,i+1,c+(ok?1:0)))}
+const PEND={};function setLog(m,lines){PEND[m]=lines}
+function finish(m,stars,title,body){if(PEND[m]&&stars>=(G.stars[m]||0))G.log[m]=PEND[m];delete PEND[m];G.stars[m]=Math.max(G.stars[m]||0,stars);save();hud();sfx('win');for(let i=0;i<stars;i++)setTimeout(()=>sfx('star'),500+i*260);
+  const d=modal(`<h2>${title}</h2><div class="stars">${[0,1,2].map(i=>`<i class="${i<stars?'on':''}" style="animation-delay:${.45+i*.26}s">★</i>`).join('')}</div><p>${body}</p><div class="nx"><button class="btn" id="again">Play again</button><button class="btn go" id="tomap">Back to map</button></div>`);
+  d.querySelector('#again').onclick=()=>go(m);d.querySelector('#tomap').onclick=()=>go('hub')}
+function fail(m,title,body){const d=modal(`<h2>${title}</h2><p>${body}</p><div class="nx"><button class="btn" id="tomap">Map</button><button class="btn go" id="again">Try again</button></div>`);d.querySelector('#again').onclick=()=>go(m);d.querySelector('#tomap').onclick=()=>go('hub')}
+function hud(){const n=Object.values(G.stars).reduce((a,b)=>a+b,0);$('#starc').textContent=`★ ${n} / 15`;$('#who').textContent=G.name||'Player';$('#who').style.display=G.name?'':'none'}
+
+/* ---------- engine ---------- */
+const SC={};let cur=null,curName='';
+let GEN=0;function later(fn,ms,cond){const g=GEN;const run=()=>{if(g!==GEN||(cond&&!cond()))return;if(modalOn())return setTimeout(run,300);fn()};setTimeout(run,ms)}
+function go(n){GEN++;BLOCK=performance.now()+350;closeM();curName=n;cur=SC[n];P.down=false;K[' ']=false;FADE=1;SAY.life=0;POP.length=0;sfx('whoosh');cur.enter()}
+const P={x:500,y:300,down:false,vy:0,py:300};
+function pos(e){const r=cv.getBoundingClientRect();P.x=(e.clientX-r.left)*W/r.width;P.y=(e.clientY-r.top)*H/r.height}
+let BLOCK=0,PID=null;
+cv.addEventListener('pointerdown',e=>{if(performance.now()<BLOCK||(PID!==null&&e.pointerId!==PID))return;PID=e.pointerId;pos(e);P.down=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}cur.down&&cur.down()});
+cv.addEventListener('pointermove',e=>{if(PID!==null&&e.pointerId!==PID)return;pos(e);cur.move&&cur.move()});
+cv.addEventListener('pointerup',e=>{if(PID!==null&&e.pointerId!==PID)return;PID=null;pos(e);P.down=false;cur.up&&cur.up()});
+cv.addEventListener('pointercancel',()=>{PID=null;P.down=false;cur.cancel?cur.cancel():0});
+addEventListener('blur',()=>{for(const k in K)K[k]=false;P.down=false;PID=null;SC.lab.hold=false;cur&&cur.cancel&&cur.cancel()});
+const K={};
+addEventListener('keydown',e=>{if(modalOn()||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if((e.key===' '||e.key==='Enter')&&e.target.tagName==='BUTTON')return;if(e.key===' '||e.key.startsWith('Arrow'))e.preventDefault();K[e.key]=true;cur.key&&cur.key(e.key)});
+addEventListener('keyup',e=>{K[e.key]=false});
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000)||.016;last=t;
+  P.vy=P.vy*.85+Math.abs(P.y-P.py)/Math.max(dt,.001)*.15;P.py=P.y;
+  SND.pour=0;try{if(!modalOn()&&cur.update)cur.update(dt);X.save();if(SHAKE>.4){X.translate(rnd(-SHAKE,SHAKE),rnd(-SHAKE,SHAKE));SHAKE*=.86}else SHAKE=0;cur.draw();X.restore();overlay(dt)}catch(err){console.error(err)}
+  pourSnd(modalOn()?0:SND.pour);
+  requestAnimationFrame(loop)}
+
+function overlay(dt){for(const p of POP){p.y-=50*dt;p.life-=dt;X.globalAlpha=clamp(p.life,0,1);X.font=`800 ${p.sz}px "Baloo 2", sans-serif`;X.textAlign='center';X.textBaseline='middle';X.lineWidth=5;X.strokeStyle='#0008';X.strokeText(p.t,p.x,p.y);X.fillStyle=p.c;X.fillText(p.t,p.x,p.y)}X.globalAlpha=1;for(let i=POP.length-1;i>=0;i--)if(POP[i].life<=0)POP.splice(i,1);
+  if(SAY.life>0)SAY.life-=dt;const tx=SAY.life>0?0:-260;SAY.x+=(tx-SAY.x)*Math.min(1,dt*7);
+  if(SAY.x>-250){X.save();X.translate(SAY.x,0);const gh=190;if(imgOk('guide')){const im=IMG.guide,gw=gh*im.naturalWidth/im.naturalHeight;X.drawImage(im,0,H-gh+6,gw,gh)}
+   X.font='700 17px Nunito, sans-serif';const lines=[];let line='';for(const wd of SAY.t.split(' ')){const t=line?line+' '+wd:wd;if(X.measureText(t).width>330&&line){lines.push(line);line=wd}else line=t}lines.push(line);
+   const bh=lines.length*23+24,by=H-gh-bh+40;X.shadowColor='#0006';X.shadowBlur=14;rr(120,by,360,bh,18);X.fillStyle='#fffdf7';X.fill();X.shadowBlur=0;X.beginPath();X.moveTo(140,by+bh-2);X.lineTo(118,by+bh+22);X.lineTo(172,by+bh-2);X.fill();
+   lines.forEach((l,i)=>T(l,138,by+22+i*23,17,'#0b2a30','left',700));X.restore()}
+  if(FADE>0){X.fillStyle=`rgba(4,18,24,${FADE})`;X.fillRect(0,0,W,H);FADE=Math.max(0,FADE-dt*2.6)}}
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){X.beginPath();X.roundRect(x,y,w,h,r)}
+function T(s,x,y,sz=18,c='#fff',a='left',w=800,f='Nunito'){X.font=`${w} ${sz}px ${f}, sans-serif`;X.fillStyle=c;X.textAlign=a;X.textBaseline='middle';X.fillText(s,x,y)}
+function TB(s,x,y,sz,c,a){T(s,x,y,sz,c,a,800,'"Baloo 2"')}
+function C(x,y,r,f,s,lw=1.5){X.beginPath();X.arc(x,y,r,0,Math.PI*2);if(f){X.fillStyle=f;X.fill()}if(s){X.strokeStyle=s;X.lineWidth=lw;X.stroke()}}
+function grad(y0,y1,a,b){const g=X.createLinearGradient(0,y0,0,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function wrapT(s,x,y,maxW,sz,c,a='center',w=700){X.font=`${w} ${sz}px Nunito, sans-serif`;const ws=s.split(' ');let line='',ls=[];for(const wd of ws){const t=line?line+' '+wd:wd;if(X.measureText(t).width>maxW&&line){ls.push(line);line=wd}else line=t}ls.push(line);ls.forEach((l,i)=>T(l,x,y+i*sz*1.3,sz,c,a,w));return ls.length}
+function banner(t,y=34){X.font='800 24px "Baloo 2", sans-serif';const w=X.measureText(t).width+44;rr(W/2-w/2,y-22,w,44,22);X.fillStyle='#000a';X.fill();TB(t,W/2,y+2,24,'#fff','center')}
+function labBg(by=470){if(cover('lab'))return;X.fillStyle=grad(0,by,'#1d5260','#123a45');X.fillRect(0,0,W,by);X.strokeStyle='#ffffff10';X.lineWidth=1;
+  for(let x=0;x<=W;x+=40){X.beginPath();X.moveTo(x,0);X.lineTo(x,by);X.stroke()}for(let y=0;y<by;y+=40){X.beginPath();X.moveTo(0,y);X.lineTo(W,y);X.stroke()}
+  X.fillStyle=grad(by,H,'#9a6a40','#5e3b22');X.fillRect(0,by,W,H-by);X.fillStyle='#c08a58';X.fillRect(0,by,W,6);X.fillStyle='#0003';X.fillRect(0,by+6,W,4)}
+function beaker(x,y,w,h,layers){X.fillStyle='rgba(225,245,255,.13)';X.fillRect(x,y,w,h);let yy=y+h-3,topC=null;
+  for(const L of layers||[]){const hh=L.h*(h-6);if(hh<=.5)continue;const g=X.createLinearGradient(x,0,x+w,0);g.addColorStop(0,shade(L.c,-22));g.addColorStop(.3,shade(L.c,8));g.addColorStop(1,shade(L.c,-30));X.fillStyle=g;X.fillRect(x+3,yy-hh,w-6,hh);yy-=hh;topC=L.c}
+  if(topC){X.fillStyle=shade(topC,28);X.beginPath();X.ellipse(x+w/2,yy,(w-6)/2,Math.min(5,w*.05),0,0,Math.PI*2);X.fill()}
+  X.strokeStyle='rgba(255,255,255,.55)';X.lineWidth=1.5;for(let i=1;i<5;i++){const gy=y+h-i*h/5.5;X.beginPath();X.moveTo(x+w-4,gy);X.lineTo(x+w-(i%2?14:22),gy);X.stroke()}
+  const hg=X.createLinearGradient(x,0,x+w,0);hg.addColorStop(0,'rgba(255,255,255,.0)');hg.addColorStop(.12,'rgba(255,255,255,.35)');hg.addColorStop(.22,'rgba(255,255,255,0)');hg.addColorStop(.85,'rgba(255,255,255,0)');hg.addColorStop(.93,'rgba(255,255,255,.18)');X.fillStyle=hg;X.fillRect(x,y+6,w,h-12);
+  X.strokeStyle='rgba(235,248,255,.95)';X.lineWidth=3;X.lineJoin='round';X.beginPath();X.moveTo(x-5,y);X.lineTo(x,y+5);X.lineTo(x,y+h-6);X.quadraticCurveTo(x,y+h,x+6,y+h);X.lineTo(x+w-6,y+h);X.quadraticCurveTo(x+w,y+h,x+w,y+h-6);X.lineTo(x+w,y);X.stroke();
+  X.strokeStyle='rgba(255,255,255,.35)';X.lineWidth=2;X.beginPath();X.ellipse(x+w/2,y,w/2,3,0,0,Math.PI*2);X.stroke()}
+const lipOf=(x,y,a)=>[x+47*Math.cos(a)+50*Math.sin(a),y+47*Math.sin(a)-50*Math.cos(a)];
+function pourBeaker(x,y,ang,frac,col,tx,ty,flow){X.save();X.translate(x,y);X.rotate(ang);X.fillStyle='rgba(225,245,255,.13)';X.fillRect(-45,-50,90,100);
+  if(frac>0){X.save();X.beginPath();X.rect(-42,-47,84,94);X.clip();X.rotate(-ang);const span=100*Math.abs(Math.cos(ang))+90*Math.abs(Math.sin(ang)),lvl=span/2-frac*span*.85;const g=X.createLinearGradient(0,lvl,0,lvl+80);g.addColorStop(0,shade(col,15));g.addColorStop(1,shade(col,-20));X.fillStyle=g;X.fillRect(-120,lvl,240,200);X.restore()}
+  beaker(-45,-50,90,100,[]);X.restore();
+  if(flow&&frac>0){const [lx,ly]=lipOf(x,y,ang),t=performance.now()/90;X.lineCap='round';X.strokeStyle=col;X.lineWidth=8;X.beginPath();X.moveTo(lx,ly);X.quadraticCurveTo(lx+(tx-lx)*.75,ly,tx,ty);X.stroke();X.strokeStyle=shade(col,30);X.lineWidth=2.5;X.setLineDash([8,10]);X.lineDashOffset=-t*6;X.stroke();X.setLineDash([]);for(let i=0;i<4;i++)C(tx+Math.sin(t+i*2)*9,ty-4-Math.abs(Math.cos(t*1.3+i))*8,2.5,shade(col,20))}}
+function stand(x,top,by){X.fillStyle='#3b4148';X.fillRect(x-4,top,8,by-top);X.fillRect(x-40,by-10,80,10)}
+function icon(k,x,y){X.save();X.translate(x,y);X.lineWidth=3;X.lineCap='round';X.lineJoin='round';X.strokeStyle='#e8f6ff';
+  if(k==='sieve'){X.beginPath();X.arc(0,-8,28,0,Math.PI);X.stroke();X.lineWidth=1.5;for(let i=-21;i<=21;i+=7){X.beginPath();X.moveTo(i,-8);X.lineTo(i,-8+Math.sqrt(784-i*i));X.stroke()}X.lineWidth=4;X.beginPath();X.moveTo(28,-8);X.lineTo(48,-18);X.stroke()}
+  else if(k==='funnel'){X.beginPath();X.moveTo(-4,-36);X.lineTo(-4,-28);X.quadraticCurveTo(-26,-20,-24,0);X.quadraticCurveTo(-20,16,-3,24);X.lineTo(3,24);X.quadraticCurveTo(20,16,24,0);X.quadraticCurveTo(26,-20,4,-28);X.lineTo(4,-36);X.stroke();X.fillStyle='#e0a526';X.fillRect(-19,-8,38,7);X.fillStyle='#5fb7e0';X.fillRect(-19,-1,38,12);X.fillStyle='#e8f6ff';X.fillRect(-7,24,14,5);X.beginPath();X.moveTo(0,29);X.lineTo(0,38);X.stroke()}
+  else if(k==='filter'){X.beginPath();X.moveTo(-30,-28);X.lineTo(30,-28);X.lineTo(4,6);X.lineTo(4,32);X.moveTo(-4,32);X.lineTo(-4,6);X.lineTo(-30,-28);X.stroke();X.strokeStyle='#fff9';X.lineWidth=2;X.beginPath();X.moveTo(-23,-24);X.lineTo(0,3);X.lineTo(23,-24);X.stroke()}
+  else if(k==='magnet'){X.lineCap='butt';X.lineWidth=13;X.strokeStyle='#e94f64';X.beginPath();X.arc(0,-8,20,Math.PI,0);X.moveTo(-20,-8);X.lineTo(-20,14);X.moveTo(20,-8);X.lineTo(20,14);X.stroke();X.strokeStyle='#cfd6de';X.beginPath();X.moveTo(-20,14);X.lineTo(-20,28);X.moveTo(20,14);X.lineTo(20,28);X.stroke()}
+  else if(k==='evap'){X.beginPath();X.moveTo(-32,-16);X.lineTo(32,-16);X.ellipse(0,-16,32,16,0,0,Math.PI);X.stroke();X.fillStyle='#4aa3ff';X.beginPath();X.moveTo(-9,32);X.quadraticCurveTo(0,0,9,32);X.fill();X.fillStyle='#cfe8ff';X.beginPath();X.moveTo(-4,32);X.quadraticCurveTo(0,16,4,32);X.fill()}
+  else if(k==='chrom'){X.fillStyle='#fff';X.fillRect(-12,-36,24,68);['#e94f64','#2f86d6','#3dbb6f'].forEach((c,i)=>C(0,20-i*17,4.5,c))}
+  else if(k==='distil'){X.beginPath();X.arc(-18,8,16,0,Math.PI*2);X.moveTo(-14,-8);X.lineTo(-10,-24);X.lineTo(34,0);X.stroke();X.strokeStyle='#5fb7e0';X.lineWidth=7;X.beginPath();X.moveTo(0,-14);X.lineTo(24,-3);X.stroke();C(-18,12,9,'#9fd8f0')}
+  X.restore()}
+function tree(x,y,s=1){X.fillStyle='#6b4a2e';X.fillRect(x-3*s,y-30*s,6*s,30*s);C(x,y-38*s,18*s,'#4f8a43');C(x-12*s,y-30*s,12*s,'#5f9c4d');C(x+12*s,y-32*s,13*s,'#6aaa55')}
+function fish(x,y,dir,happy){const t=performance.now()/1000,wag=Math.sin(t*(happy?10:4))*.25;X.save();X.translate(x,y);X.scale(dir,1);
+  const body=X.createLinearGradient(0,-14,0,14);body.addColorStop(0,happy?'#e98a2a':'#8a8276');body.addColorStop(.6,happy?'#ffc06a':'#b9b0a2');body.addColorStop(1,happy?'#fff1d6':'#d9d2c6');
+  X.save();X.translate(-20,0);X.rotate(wag);X.fillStyle=happy?'#d9731f':'#7d756b';X.beginPath();X.moveTo(0,0);X.quadraticCurveTo(-14,-16,-20,-15);X.quadraticCurveTo(-14,0,-20,15);X.quadraticCurveTo(-14,16,0,0);X.fill();X.restore();
+  X.fillStyle=happy?'#d9731f':'#7d756b';X.beginPath();X.moveTo(-6,-11);X.quadraticCurveTo(4,-24,12,-10);X.fill();
+  X.fillStyle=body;X.beginPath();X.ellipse(0,0,25,12,0,0,Math.PI*2);X.fill();
+  X.strokeStyle=happy?'#b8561488':'#6a635a66';X.lineWidth=2;[-8,0].forEach(a=>{X.beginPath();X.arc(a,0,10,-.9,.9);X.stroke()});
+  C(12,-3,3.6,'#fff');C(13,-3,2,'#111');C(13.6,-3.6,.7,'#fff');
+  if(!happy){X.strokeStyle='#333';X.lineWidth=1.6;X.beginPath();X.arc(18,6,3,Math.PI*1.1,Math.PI*1.9);X.stroke()}else{X.strokeStyle='#8a3d10';X.lineWidth=1.6;X.beginPath();X.arc(18,3,3,.2,1.4);X.stroke()}
+  X.restore()}
+
+/* ---------- HUB MAP ---------- */
+const LOC=[
+ {k:'sort',n:'1 Particle Lab',x:140,y:190,dp:'Pure or impure?',c:'#7b5cff'},
+ {k:'lab',n:'2 Field Lab',x:470,y:135,dp:'Separate a mixture',c:'#2f86d6'},
+ {k:'yandy',n:'3 Coolamon Camp',x:820,y:185,dp:'Aboriginal techniques',c:'#d0622c'},
+ {k:'desal',n:'4 Desal Plant',x:790,y:375,dp:'Industrial separation',c:'#1f9bb0'},
+ {k:'creek',n:'5 Gumtree Creek',x:330,y:420,dp:'Save the creek',c:'#2fa35a'}];
+function medal(l,t,hov,next){const bob=Math.sin(t*2+l.x)*3,x=l.x,y=l.y+bob;
+  if(next){const r=50+((t*40)%26);X.strokeStyle=`rgba(255,210,63,${1-(r-50)/26})`;X.lineWidth=5;X.beginPath();X.arc(x,y,r,0,Math.PI*2);X.stroke()}
+  X.save();X.shadowColor='#0007';X.shadowBlur=18;X.shadowOffsetY=8;C(x,y,hov?50:46,'#fff');X.restore();
+  const g=X.createRadialGradient(x-14,y-16,6,x,y,46);g.addColorStop(0,shade(l.c,35));g.addColorStop(1,shade(l.c,-18));C(x,y,hov?44:40,g);
+  X.save();X.beginPath();X.arc(x,y,40,0,Math.PI*2);X.clip();X.fillStyle='#ffffff22';X.beginPath();X.ellipse(x-8,y-26,34,16,-.3,0,Math.PI*2);X.fill();X.restore();
+  X.save();X.translate(x,y);X.scale(.78,.78);
+  if(l.k==='sort'){[[0,0,'#f4c430'],[-18,-12,'#e94f64'],[18,-12,'#e94f64'],[-14,16,'#2f86d6'],[16,16,'#3dbb6f']].forEach(([a,b,c])=>C(a,b,10,c,'#0006',2))}
+  else if(l.k==='yandy'){X.fillStyle='#8a4a22';X.beginPath();X.moveTo(-38,-6);X.quadraticCurveTo(0,34,38,-6);X.quadraticCurveTo(0,10,-38,-6);X.fill();[-14,-4,6,16].forEach(a=>C(a,0,4,'#5a2f12'));X.fillStyle='#ffe2a8';[[-20,-22],[0,-30],[20,-20]].forEach(([a,b])=>{X.beginPath();X.ellipse(a,b,6,2.5,.4,0,7);X.fill()})}
+  else if(l.k==='desal'){X.fillStyle='#fff';X.beginPath();X.moveTo(0,-30);X.quadraticCurveTo(24,0,18,14);X.arc(0,10,19,0,Math.PI);X.quadraticCurveTo(-24,0,0,-30);X.fill();X.fillStyle='#9fe3ff';X.beginPath();X.arc(0,10,11,0,Math.PI);X.fill()}
+  else if(l.k==='creek'){fish(0,0,1,(G.stars.creek||0)>0)}
+  else icon('filter',0,-2);
+  X.restore();
+  const s=G.stars[l.k]||0;X.font='800 18px "Baloo 2", sans-serif';const tw=Math.max(176,X.measureText(l.n).width+34);
+  X.save();X.shadowColor='#0006';X.shadowBlur=10;X.shadowOffsetY=4;rr(x-tw/2,y+50,tw,72,14);X.fillStyle='#0b2a30ee';X.fill();X.restore();
+  TB(l.n,x,y+67,18,'#fff','center');T(l.dp,x,y+88,12,'#a7cbc9','center',700);T('★★★'.slice(0,s)+'☆☆☆'.slice(s),x,y+107,17,'#ffd23f','center')}
+SC.hub={enter(){info('<b>Choose a location on the map</b> (click it, or press its number key). Work through them in order, <b>1 to 5</b>. Each one is a different challenge worth up to 3 stars. When you\'re done, click <b>My report</b> to copy your lab report and hand it in.');controls([{t:'My report',fn:report,cls:'go'}])},
+ draw(){const t=performance.now()/1000,clean=(G.stars.creek||0)>0;
+  if(!cover(clean&&imgOk('map_clean')?'map_clean':'map')){X.fillStyle=grad(0,H,'#7cc6d6','#5d9a72');X.fillRect(0,0,W,H)}
+  X.setLineDash([2,14]);X.lineCap='round';X.lineWidth=7;X.strokeStyle='#ffffffcc';X.beginPath();LOC.forEach((l,i)=>i?X.lineTo(l.x,l.y):X.moveTo(l.x,l.y));X.stroke();X.setLineDash([]);
+  const nx=LOC.find(l=>!G.stars[l.k]);
+  for(const l of LOC)medal(l,t,Math.hypot(P.x-l.x,P.y-l.y)<60,l===nx);
+  const n=Object.values(G.stars).reduce((a,b)=>a+b,0);banner(clean?'Gumtree Creek is healthy again!':`Gumtree Creek is polluted. Can you save it?`,36)},
+ key(k){const i=+k-1;if(LOC[i]){sfx('click');go(LOC[i].k)}},
+ down(){const l=LOC.find(l=>Math.hypot(P.x-l.x,P.y-l.y)<62||Math.abs(P.x-l.x)<80&&P.y>l.y+46&&P.y<l.y+106);if(l){sfx('click');go(l.k)}}};
+
+/* ---------- 1 PARTICLE CATCHER ---------- */
+const ACOL=['#e94f64','#2f86d6','#f4c430','#3dbb6f','#a070e0'];
+const NAMED=[['Copper wire',0,'Copper is an element on the Periodic Table: only copper atoms.'],['Pure gold',0,'Pure gold contains only gold atoms.'],['Oxygen gas',0,'O₂ is oxygen atoms joined in pairs: still only one kind of atom.'],['Pure water',1,'H₂O: hydrogen and oxygen atoms chemically joined.'],['Pure salt (sodium chloride)',1,'Sodium and chlorine chemically joined in a fixed ratio.'],['Carbon dioxide',1,'CO₂: carbon and oxygen atoms joined.'],['Pure sugar (sucrose)',1,'Carbon, hydrogen and oxygen chemically joined in a fixed ratio.'],['Seawater',2,'Water with salt dissolved in it. A solution is a mixture.'],['Air',2,'Nitrogen, oxygen, carbon dioxide and more, mixed but not joined.'],['Muddy creek water',2,'Water, soil and sand mixed together.'],['Orange juice',2,'Water, sugar, pulp and more, all mixed.']];
+const WHY=['Only ONE kind of atom (even if joined in pairs), so it is an element: a pure substance.','Every particle is the SAME, and each is made of DIFFERENT elements chemically joined in a fixed ratio, so it is a compound: a pure substance.','There is MORE THAN ONE kind of particle, so it is a mixture: an impure substance.'];
+const BINC=['#2f86d6','#8a5ad6','#e0782a'],BINN=['Element','Compound','Mixture'],BINS=['pure substance','pure substance','impure substance'];
+const gEl=()=>{const c=pick(ACOL);return Math.random()<.5?[c]:[c,c]};
+const gCo=()=>{const [a,b]=shuffle(ACOL);return Math.random()<.5?[a,b]:[a,b,b]};
+function genItem(){if(Math.random()<.3){const n=pick(NAMED);return{cat:n[1],label:n[0],why:n[2]}}
+  const cat=Math.floor(Math.random()*3);let parts;
+  if(cat===0)parts=[gEl()];else if(cat===1)parts=[gCo()];
+  else{let p1,p2,r=Math.random();do{p1=r<.5?gEl():gCo();p2=r<.25||r>.75?gEl():gCo()}while(p1[0]===p2[0]);parts=[p1,p2]}
+  return{cat,parts,why:WHY[cat]}}
+function mol(x,y,m,s=1){const r=7*s;if(m.length===1)C(x,y,r+1,m[0],'#123');else if(m.length===2){C(x-r*.8,y,r,m[0],'#123');C(x+r*.8,y,r,m[1],'#123')}else{C(x-r*1.3,y+2,r*.8,m[1],'#123');C(x+r*1.3,y+2,r*.8,m[2],'#123');C(x,y,r*1.05,m[0],'#123')}}
+const SLOT=[[0,-2],[-30,-28],[30,-28],[-38,8],[38,8],[-16,36],[18,36]];
+function bubble(it,glow){const t=performance.now()/1000;if(glow){const r=64+Math.sin(t*6)*3;X.save();X.shadowColor='#ffb347';X.shadowBlur=30;C(it.x,it.y,r,'#ffb34755');X.restore()}
+  X.save();X.shadowColor='#0008';X.shadowBlur=16;X.shadowOffsetY=6;const g=X.createRadialGradient(it.x-18,it.y-20,8,it.x,it.y,60);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#dfeaf7');C(it.x,it.y,58,g);X.restore();C(it.x,it.y,58,null,'#ffffffcc',3);
+  if(it.label){wrapT(it.label,it.x,it.y-(it.label.length>12?10:0),96,17,'#0b2a30','center',800)}else for(let i=0;i<7;i++){const s=SLOT[i],w=Math.sin(t*2+i+it.x)*2;mol(it.x+s[0]+w,it.y+s[1]+Math.cos(t*2+i)*2,it.parts[i%it.parts.length],.9)}
+  X.fillStyle='rgba(255,255,255,.55)';X.beginPath();X.ellipse(it.x-24,it.y-34,16,7,-.6,0,Math.PI*2);X.fill()}
+SC.sort={enter(){Object.assign(this,{items:[],score:0,lives:3,spawn:.3,pause:0,msg:'',why:'',grab:null,fx:[],done:false,mist:0});
+  info('<b>Particle Catcher.</b> Creek samples are falling! Sort each one before it hits the bins. <b>Drag</b> a sample into a bin, or <b>click a bin</b> (or press <b>1, 2, 3</b>) to send the glowing sample. Sort <b>15</b> correctly to win. Wrong answers cost a life.');
+  controls([{t:'Back to map',fn:()=>go('hub')}]);say('Zoom in! One kind of atom = element. Identical particles of different atoms = compound. Different particles = mixture.',7)},
+ next(){return this.items.filter(i=>i!==this.grab).sort((a,b)=>b.y-a.y)[0]},
+ judge(it,b){if(!it||this.done)return;this.items.splice(this.items.indexOf(it),1);if(this.grab===it)this.grab=null;
+  if(b===it.cat){this.score++;this.streak=(this.streak||0)+1;sfx('pop');popup(this.streak>2?`+1  ×${this.streak} streak!`:'+1',it.x,it.y-20,this.streak>2?'#ffd23f':'#6fdc8c');for(let i=0;i<16;i++)this.fx.push({x:it.x,y:it.y,vx:rnd(-220,220),vy:rnd(-300,40),t:.8,c:pick(ACOL)});
+   if(this.score>=15){this.done=true;const st=this.lives;setLog('sort',[`Sorted 15 particle diagrams and substances with ${this.mist} mistake(s).`,'Learned: elements and compounds are pure substances; mixtures are impure.']);
+    later(()=>finish('sort',st,'Particle Lab cleared!','<b>Elements</b> and <b>compounds</b> are <b>pure substances</b>: only one kind of particle. <b>Mixtures</b> are <b>impure</b>: two or more substances mixed but not chemically joined. Because they are not joined, mixtures can be separated using physical properties. That\'s your next job!'),700)}}
+  else this.miss(it,false)},
+ miss(it,fell){if(this.done)return;this.lives=Math.max(0,this.lives-1);this.streak=0;shake(12);sfx('bad');this.mist++;this.pause=3;this.msg=(fell?'Too slow! ':'Oops! ')+`That was ${it.label?'"'+it.label+'"':'a diagram'}: a${it.cat===0?'n element':it.cat===1?' compound':' mixture'}.`;this.why=it.why;
+  if(this.lives<=0){this.done=true;later(()=>fail('sort','Out of lives!','Remember: <b>one kind of atom</b> = element. <b>Identical particles made of different atoms</b> = compound. <b>More than one kind of particle</b> = mixture.'),2500)}},
+ update(dt){for(const f of this.fx){f.vy+=600*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.t-=dt}this.fx=this.fx.filter(f=>f.t>0);
+  if(this.done)return;if(this.pause>0){this.pause-=dt;return}
+  this.spawn-=dt;if(this.spawn<=0&&this.items.length<4){const it=genItem();let x,tries=0;do{x=rnd(80,820);tries++}while(tries<20&&this.items.some(o=>o.y<140&&Math.abs(o.x-x)<140));it.x=x;it.y=-50;this.items.push(it);this.spawn=Math.max(1.3,2.6-this.score*.1)}
+  const v=58+this.score*5;for(const it of this.items.slice())if(it!==this.grab){it.y+=v*dt;if(it.y>440){this.items.splice(this.items.indexOf(it),1);this.miss(it,true)}}},
+ draw(){if(!cover('micro')){X.fillStyle=grad(0,H,'#1c2f63','#0e1a3a');X.fillRect(0,0,W,H)}
+  const nx=this.next();for(const it of this.items)bubble(it,it===nx&&!this.grab);if(nx&&!this.grab){TB('NEXT',nx.x,nx.y-74,15,'#ffd23f','center')}
+  for(let i=0;i<3;i++){const x=i*333.3+10,hov=P.y>480&&Math.floor(P.x/333.34)===i;X.save();X.shadowColor=hov?BINC[i]:'#0008';X.shadowBlur=hov?30:14;rr(x,hov?480:486,313,130,18);const bg=X.createLinearGradient(0,486,0,616);bg.addColorStop(0,shade(BINC[i],18));bg.addColorStop(1,shade(BINC[i],-22));X.fillStyle=bg;X.fill();X.restore();X.strokeStyle='#ffffff80';X.lineWidth=3;rr(x,hov?480:486,313,130,18);X.stroke();X.fillStyle='#ffffff22';rr(x+8,492,297,30,12);X.fill();TB(BINN[i],x+156,530,30,'#fff','center');T(BINS[i],x+156,566,16,'#ffffffcc','center',700);rr(x+12,498,30,30,8);X.fillStyle='#0004';X.fill();T(String(i+1),x+27,514,17,'#fff','center')}
+  for(const f of this.fx)C(f.x,f.y,4,f.c);
+  rr(14,12,200,40,20);X.fillStyle='#0008';X.fill();T(`Sorted ${this.score} / 15`,32,33,18,'#fff');
+  rr(W-150,12,136,40,20);X.fillStyle='#0008';X.fill();T('♥'.repeat(this.lives)+'♡'.repeat(Math.max(0,3-this.lives)),W-82,33,24,'#ff5a6e','center');
+  if(this.pause>0&&!this.done||this.done&&this.lives<=0){rr(140,170,720,170,22);X.fillStyle='#0b1530ee';X.fill();X.strokeStyle='#ff8a2a';X.lineWidth=3;X.stroke();TB(this.msg,500,210,22,'#ffc27a','center');wrapT(this.why,500,255,640,19,'#fff')}
+  if(this.score===0&&this.items.length<2&&this.pause<=0)banner('Get ready… samples incoming!',300)},
+ down(){if(this.pause>0||this.done)return;const it=this.items.find(i=>Math.hypot(P.x-i.x,P.y-i.y)<58);if(it){this.grab=it;return}if(P.y>480)this.judge(this.next(),Math.floor(P.x/333.34))},
+ cancel(){this.grab=null},
+ move(){if(this.grab){this.grab.x=clamp(P.x,60,940);this.grab.y=clamp(P.y,60,560)}},
+ up(){const g=this.grab;if(!g)return;if(P.y>470)this.judge(g,clamp(Math.floor(P.x/333.34),0,2));else this.grab=null},
+ key(k){if(this.pause>0||this.done)return;if('123'.includes(k))this.judge(this.next(),+k-1)}};
+
+/* ---------- 2 FIELD LAB ---------- */
+const TOOLS=[{k:'sieve',n:'Sieve'},{k:'funnel',n:'Separating funnel'},{k:'filter',n:'Filter paper'},{k:'magnet',n:'Magnet'},{k:'evap',n:'Evaporating basin'},{k:'chrom',n:'Chromatography'}];
+const TN=Object.fromEntries(TOOLS.map(t=>[t.k,t.n]));
+const JARS=[{k:'big',n:'Leaves & gravel',c:'#6b8f3a'},{k:'oil',n:'Oil',c:'#e0a526'},{k:'iron',n:'Iron filings',c:'#454b55'},{k:'sand',n:'Sand',c:'#d8b26a'},{k:'salt',n:'Salt',c:'#f4f7fa'}];
+const QS={sieve:['The sieve worked because the leaves and gravel are…',['bigger than the holes in the mesh','magnetic','soluble in water'],'Sieving separates by particle size: big pieces can\'t fit through the mesh.'],
+ funnel:['Oil and water separate into two layers because they…',['don\'t mix (immiscible) and oil is less dense, so it floats','are both magnetic','have the same boiling point'],'Immiscible liquids form layers; the denser one (water) is at the bottom, so it drains out first.'],
+ filter:['Sand stayed on the filter paper, but the salt went through, because…',['sand is insoluble; salt is dissolved into tiny particles','salt is heavier than sand','sand is magnetic'],'The sand grains are too big for the paper\'s tiny holes. The dissolved salt particles are tiny and spread through the water, so they pass straight through.'],
+ magnet:['The magnet picked up the iron but not the sand because iron is…',['magnetic','soluble','less dense than sand'],'Magnetic separation only works when one substance is magnetic: iron, nickel and cobalt are.'],
+ evap:['Evaporation separated the salt from the water because…',['water evaporates at a much lower temperature than salt, so salt is left behind','salt is magnetic','salt floats on water'],'Water turns into vapour and escapes (it can even evaporate below 100 °C). Salt has a very high boiling point, so it stays behind as crystals.']};
+const pouring=()=>(P.down&&!SC.lab.ign)||K[' ']||SC.lab.hold;
+SC.lab={enter(){this.L={big:1,oil:1,solids:1,residue:0,iron:1,salt:1,evapDone:0,jars:{},mist:0,q:[],order:[]};
+  this.mp={sand:Array.from({length:50},()=>[rnd(.05,.95),Math.random()]),iron:Array.from({length:26},()=>[rnd(.05,.95),Math.random()]),leaf:Array.from({length:6},()=>[rnd(.15,.85),Math.random(),rnd(-1,1)]),grav:Array.from({length:5},()=>[rnd(.15,.85),Math.random()])};
+  this.shelf()},
+ shelf(){this.st=null;this.hold=false;this.ign=false;
+  info('<b>Field Lab.</b> This creek sample contains <b>leaves & gravel, oil, sand, iron filings and dissolved salt</b>. Click equipment on the shelf (or press keys 1–6) to separate it, one substance at a time. Think about the <b>order</b>: some equipment fails if you use it too early!');
+  controls([{t:'Back to map',fn:()=>go('hub')}])},
+ start(k){this.st=STN[k](this);this.st.enter()},
+ bad(m){this.L.mist++;sfx('bad');shake(6);say(m,6)},
+ tryTool(k){const L=this.L;
+  if(k==='chrom')return this.bad('Chromatography separates tiny amounts of dissolved substances, like the dyes in ink. It can\'t separate this big, chunky mixture.');
+  if(k==='sieve'){if(!L.big)return toast('Nothing big left to sieve.');return this.start('sieve')}
+  if(k==='funnel'){if(!L.oil)return toast('The oil is already out.');if(L.big)return this.bad('Leaves and gravel would block the funnel\'s tap. Remove the big pieces first.');return this.start('funnel')}
+  if(k==='filter'){if(!L.solids)return toast('Already filtered.');if(L.big)return this.bad('Leaves and gravel would tear and clog the filter paper. Remove big pieces first.');if(L.oil)return this.bad('Oil would coat the filter paper and block it. Remove the oil layer first.');return this.start('filter')}
+  if(k==='magnet'){if(!L.iron)return toast('The iron is already out.');if(!L.residue)return this.bad('The iron filings are spread through muddy water. Get the solids out of the water first, then use the magnet on the dry solids.');return this.start('magnet')}
+  if(k==='evap'){if(!L.salt)return toast('The salt is already out.');if(L.oil)return this.bad('Never heat oil in an open basin: it could catch fire! Remove the oil first.');if(L.solids||L.big)return this.bad('Sand and leaves would end up mixed into your salt. Get the solids out first.');return this.start('evap')}},
+ complete(k,q){const L=this.L;q=Math.round(clamp(q,0,100));
+  if(q<60){L.mist++;sfx('bad');shake(6);const why={funnel:'Too much oil and water ended up in the wrong beaker.',filter:'Too much muddy water overflowed the filter paper.',magnet:'Too much iron was left behind in the sand.',evap:'Too much salt was lost to spitting.'}[k]||'';
+   const d=modal(`<h2>Separation failed (${q}%)</h2><p>${why} A scientist would repeat this step. Try the ${TN[k]} again!</p><div class="nx"><button class="btn go" id="rd">Try again</button></div>`);d.querySelector('#rd').onclick=()=>{closeM();this.start(k)};return}
+  L.q.push(q);
+  if(k==='sieve'){L.big=0;L.jars.big=1}if(k==='funnel'){L.oil=0;L.jars.oil=1}if(k==='filter'){L.solids=0;L.residue=1}
+  if(k==='magnet'){L.iron=0;L.jars.iron=1;L.jars.sand=1}if(k==='evap'){L.salt=0;L.jars.salt=1;L.evapDone=1}
+  L.order.push(`${TN[k]} (${q}% quality)`);this.st=null;
+  const [qq,o,w]=QS[k];ask(qq,o,0,w,ok=>{if(!ok)L.mist++;this.shelf();if(Object.keys(L.jars).length===5)this.win()})},
+ win(){const L=this.L,avg=L.q.reduce((a,b)=>a+b,0)/L.q.length;let st=3;if(avg<85)st--;if(avg<65)st--;if(L.mist>=3)st--;st=Math.max(1,st);
+  setLog('lab',['Separated leaves/gravel, oil, sand, iron and salt from one mixture.','Order used: '+L.order.join(' → '),`Average quality ${Math.round(avg)}%. Mistakes (wrong order or wrong answers): ${L.mist}.`]);
+  finish('lab',st,'Mixture separated!',`Your order: ${L.order.map(s=>s.replace(/ \(.*/,'')).join(' → ')}.<br>Average quality: <b>${Math.round(avg)}%</b>. Each technique used a different <b>physical property</b>: size, density/immiscibility, solubility, magnetism and boiling point.`)},
+ update(dt){this.st&&this.st.update&&this.st.update(dt)},
+ draw(){if(this.st)return this.st.draw();const L=this.L;labBg(470);
+  X.save();X.shadowColor='#0008';X.shadowBlur=20;X.shadowOffsetY=8;rr(8,10,W-16,148,18);X.fillStyle='#0b2a30d0';X.fill();X.restore();
+  TOOLS.forEach((t,i)=>{const x=16+i*163,y=18,hov=P.x>x&&P.x<x+152&&P.y>y&&P.y<y+128,lift=hov?-4:0;rr(x,y+lift,152,128,14);const g=X.createLinearGradient(0,y,0,y+128);g.addColorStop(0,hov?'#3a7f8f':'#24596a');g.addColorStop(1,hov?'#24596a':'#163f4c');X.fillStyle=g;X.fill();X.strokeStyle=hov?'#ffd23f':'#ffffff30';X.lineWidth=2;X.stroke();icon(t.k,x+76,y+52+lift);T(t.n,x+76,y+108+lift,15,'#fff','center')});
+  rr(150,196,200,34,17);X.fillStyle='#0b2a30d9';X.fill();TB('Creek sample',250,214,20,'#fff','center');this.drawMix(140,268,220,230);
+  rr(650,196,220,34,17);X.fillStyle='#0b2a30d9';X.fill();TB('Separated so far',760,214,20,'#fff','center');
+  JARS.forEach((j,i)=>{const x=560+i*84,y=378,has=this.L.jars[j.k];beaker(x,y,62,120,has?[{h:.55,c:j.c}]:[]);if(has&&j.k==='salt')for(let n=0;n<10;n++)X.fillRect(x+8+(n*13)%46,y+120-10-(n%3)*14,5,5);if(has){C(x+31,y-16,12,'#2fb86f');T('✓',x+31,y-15,16,'#fff','center')}rr(x-8,y+130,78,j.n.length>10?40:24,10);X.fillStyle='#0b2a30d9';X.fill();wrapT(j.n,x+31,y+142,72,12,'#fff','center')});
+  if(!Object.keys(L.jars).length){rr(560,244,400,56,14);X.fillStyle='#0b2a30d9';X.fill();wrapT('Click a piece of equipment on the shelf to begin.',760,262,380,16,'#ffc27a')}},
+ drawMix(x,y,w,h){const L=this.L,m=this.mp;
+  if(L.evapDone&&!L.solids){beaker(x,y,w,h,[]);wrapT('Empty: everything separated!',x+w/2,y+h/2,w-20,16,'#fff');return}
+  const lv=L.evapDone?0:.7,top=y+h*(1-lv);
+  if(lv){X.fillStyle=L.solids?'#7d6a3cf0':'#8fd0eedd';X.fillRect(x+3,top,w-6,y+h-3-top)}
+  if(L.solids||L.residue&&!L.jars.sand){X.fillStyle='#c9a35c';X.fillRect(x+3,y+h-30,w-6,27);m.sand.forEach(p=>C(x+6+p[0]*(w-12),y+h-8-p[1]*18,2.2,'#a8823f'));if(L.iron)m.iron.forEach(p=>C(x+6+p[0]*(w-12),y+h-8-p[1]*20,2,'#2d3138'))}
+  if(L.oil){X.fillStyle='#e0a526e6';X.fillRect(x+3,top-24,w-6,24)}
+  if(L.big){m.grav.forEach(p=>C(x+p[0]*w,y+h-34-p[1]*6,8,'#8d8f94','#555'));m.leaf.forEach(p=>{X.save();X.translate(x+p[0]*w,top-(L.oil?30:6)+p[1]*6);X.rotate(p[2]);X.fillStyle='#5f8a3a';X.beginPath();X.ellipse(0,0,15,6,0,0,7);X.fill();X.restore()})}
+  if(L.salt&&!L.solids&&lv)wrapT('salt water (the salt is dissolved)',x+w/2,y+h*.55,w-30,15,'#0b3a4a');
+  beaker(x,y,w,h,[])},
+ down(){if(this.st)return this.st.down&&this.st.down();TOOLS.forEach((t,i)=>{const x=16+i*163;if(P.x>x&&P.x<x+152&&P.y>18&&P.y<146)this.tryTool(t.k)})},
+ move(){this.st&&this.st.move&&this.st.move()},up(){this.ign=false;this.st&&this.st.up&&this.st.up()}};
+const back=lab=>({t:'Back to shelf',fn:()=>lab.shelf()});
+const STN={};
+STN.sieve=lab=>{const s={parts:[],rest:[],poured:0,total:240,lvl:0,fin:0,
+ enter(){info('<b>Sieve.</b> <b>Hold down</b> on the screen (or the Pour button, or the space bar) to pour the creek water through the sieve.');controls([{t:'Pour (hold)',hold:v=>lab.hold=v,cls:'go'},back(lab)])},
+ my:x=>300+Math.sqrt(Math.max(0,140*140-(x-500)**2)),
+ update(dt){if(pouring()&&s.poured<s.total)for(let i=0;i<3;i++){s.poured++;const r=Math.random(),type=r<.1?'big':r<.35?'sand':'w';const [lx,ly]=lipOf(300,170,1.25);s.parts.push({x:lx+rnd(-3,3),y:ly,vx:rnd(25,85),vy:rnd(-10,20),type,r:type==='big'?rnd(8,13):type==='sand'?2.4:3,c:type==='big'?pick(['#5f8a3a','#8d8f94','#6f7276']):type==='sand'?'#c9a35c':'#7fb4cf'})}
+  for(const p of s.parts){p.vy+=900*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(p.type==='big'&&p.x>370&&p.x<630&&p.y+p.r>=s.my(p.x)){const rx=clamp(p.x+rnd(-20,120),400,600);s.rest.push({x:rx,y:s.my(rx)-p.r,r:p.r,c:p.c});p.dead=1}
+   else if(p.y>500){p.dead=1;s.lvl=Math.min(.8,s.lvl+.0035)}}
+  s.parts=s.parts.filter(p=>!p.dead);
+  if(s.poured>=s.total&&!s.parts.length&&!s.fin){s.fin=1;later(()=>lab.complete('sieve',100),500,()=>lab.st===s)}},
+ draw(){labBg(570);banner('Sieving: separate by particle size');stand(720,120,570);X.fillStyle='#3b4148';X.fillRect(600,296,124,8);
+  const p=pouring()&&s.poured<s.total;pourBeaker(300,170,p?1.25:.12,1-s.poured/s.total,'#8b7a4a',420,330,p);
+  for(const q of s.parts)C(q.x,q.y,q.r,q.c);
+  X.fillStyle='#ffffff10';X.beginPath();X.arc(500,300,140,0,Math.PI);X.fill();
+  X.strokeStyle='#cfd6de';X.lineWidth=2;for(let x=370;x<=630;x+=12){X.beginPath();X.moveTo(x,300);X.lineTo(x,s.my(x));X.stroke()}for(let y=310;y<440;y+=12){const dx=Math.sqrt(Math.max(0,19600-(y-300)**2));X.beginPath();X.moveTo(500-dx,y);X.lineTo(500+dx,y);X.stroke()}
+  X.lineWidth=5;X.strokeStyle='#e8eef2';X.beginPath();X.arc(500,300,140,0,Math.PI);X.stroke();
+  for(const q of s.rest){if(q.c==='#5f8a3a'){X.fillStyle=q.c;X.beginPath();X.ellipse(q.x,q.y,q.r+5,q.r*.5,0,0,7);X.fill()}else C(q.x,q.y,q.r,q.c,'#444')}
+  beaker(410,450,180,118,[{h:s.lvl,c:'#8b7a4acc'}]);
+  rr(30,520,330,40,12);X.fillStyle='#0007';X.fill();T(`Poured: ${Math.round(s.poured/s.total*100)}%`,48,540,17);
+  if(s.rest.length)T(`Caught in sieve: ${s.rest.length} big pieces`,650,540,17,'#ffc27a')}};return s};
+STN.funnel=lab=>{const s={w:100,o:60,A:{w:0,o:0},B:{w:0,o:0},sel:'A',drops:[],fin:0,ax:300,bx:700,
+ enter(){info('<b>Separating funnel.</b> Oil floats on water. <b>Hold</b> (screen, button or space) to open the tap and drain the <b>water</b> into beaker A. Let go just as the oil reaches the tap. Then click <b>beaker B</b> (or press →) and drain the oil into it.');controls([{t:'Open tap (hold)',hold:v=>lab.hold=v,cls:'go'},{t:'Beaker A ←',fn:()=>s.sel='A'},{t:'Beaker B →',fn:()=>s.sel='B'},back(lab)])},
+ path(){X.beginPath();X.moveTo(488,120);X.quadraticCurveTo(395,150,395,255);X.quadraticCurveTo(398,335,492,392);X.lineTo(508,392);X.quadraticCurveTo(602,335,605,255);X.quadraticCurveTo(605,150,512,120);X.closePath()},
+ update(dt){const open=pouring()&&s.w+s.o>.01;s.open=open;
+  if(open){const a=Math.min(16*dt,s.w+s.o),fw=Math.min(a,s.w),fo=a-fw;s.w-=fw;s.o-=fo;const b=s[s.sel];b.w+=fw;b.o+=fo;s.drops.push({y:440,c:fw>0?'#5fb7e0':'#e0a526'})}
+  for(const d of s.drops)d.y+=500*dt;s.drops=s.drops.filter(d=>d.y<500);
+  const tx=s.sel==='A'?[500,700]:[300,500];s.ax+=(tx[0]-s.ax)*Math.min(1,dt*10);s.bx+=(tx[1]-s.bx)*Math.min(1,dt*10);
+  if(s.w+s.o<=.01&&!s.fin){s.fin=1;later(()=>lab.complete('funnel',(s.A.w/100*.5+s.B.o/60*.5)*100),600,()=>lab.st===s)}},
+ draw(){labBg(580);banner('Separating funnel: oil floats, water sinks');stand(660,90,580);X.fillStyle='#3b4148';X.fillRect(560,236,104,8);
+  const tot=225,wt=392-s.w/160*tot,ot=wt-s.o/160*tot;X.save();s.path();X.clip();X.fillStyle='#5fb7e0';X.fillRect(380,wt,240,400-wt);X.fillStyle='#e0a526';X.fillRect(380,ot,240,wt-ot);X.restore();
+  X.strokeStyle='#e8f6ff';X.lineWidth=4;s.path();X.stroke();X.fillStyle='#ffffff22';X.fillRect(410,190,8,110);
+  if(s.o>1)T('Oil',612,Math.min(ot+(wt-ot)/2,370),16,'#ffc27a');if(s.w>1)T('Water',612,Math.max(wt+(392-wt)/2,wt+12),16,'#9fd8f0');
+  X.fillStyle='#e8f6ff';X.fillRect(494,392,12,48);rr(480,402,40,16,5);X.fillStyle=s.open?'#6fdc8c':'#e94f64';X.fill();T(s.open?'tap OPEN':'tap closed',530,410,13,'#fff');
+  for(const d of s.drops)C(500,d.y,4,d.c);
+  [['A',s.ax,s.A],['B',s.bx,s.B]].forEach(([n,x,b])=>{const lw=b.w/170,lo=b.o/170;beaker(x-55,480,110,100,[{h:lw,c:'#5fb7e0'},{h:lo,c:'#e0a526'}]);TB(n==='A'?'A: water':'B: oil',x,600,18,'#fff','center')})}};
+ s.down=()=>{for(const [n,x] of [['A',s.ax],['B',s.bx]])if(Math.abs(P.x-x)<60&&P.y>470){s.sel=n;lab.ign=true}};
+ s.key=k=>{if(k==='ArrowLeft')s.sel='A';if(k==='ArrowRight')s.sel='B'};return s};
+STN.filter=lab=>{const s={left:100,cone:0,flask:0,res:0,spill:0,warn:0,drips:[],sp:[],fin:0,t:0,
+ enter(){info('<b>Filtration.</b> <b>Hold</b> to pour the muddy water into the filter paper. <b>Don\'t let it overflow!</b> Pour a little, let it drain, pour again. The sand and iron left on the paper are the <b>residue</b>; the liquid that drips through is the <b>filtrate</b>.');controls([{t:'Pour (hold)',hold:v=>lab.hold=v,cls:'go'},back(lab)])},
+ update(dt){s.t+=dt;const p=pouring()&&s.left>0;s.p=p;if(p){const a=Math.min(24*dt,s.left);s.left-=a;s.cone+=a;s.res+=a}
+  const d=Math.min(s.cone,6*dt);s.cone-=d;s.flask+=d;
+  if(s.cone>20){s.spill+=s.cone-20;s.cone=20;s.sp.push({x:406,y:175,vy:0});if(!s.warn){s.warn=1;toast('Overflow! Muddy water is running down the outside of the paper and into the filtrate.','bad')}}
+  if(s.cone<14)s.warn=0;
+  if(s.cone>.2&&Math.random()<.4)s.drips.push({y:380});for(const q of s.drips)q.y+=300*dt;s.drips=s.drips.filter(q=>q.y<540-s.flask*1.1);
+  for(const q of s.sp){q.vy+=600*dt;q.y+=q.vy*dt}s.sp=s.sp.filter(q=>q.y<560);
+  if(s.left<=0&&s.cone<=.05&&!s.fin){s.fin=1;later(()=>lab.complete('filter',100-s.spill*4),500,()=>lab.st===s)}},
+ draw(){labBg(560);banner('Filtration: insoluble solids stay behind');stand(660,100,560);X.fillStyle='#3b4148';X.fillRect(560,180,104,8);
+  pourBeaker(300,140,s.p?1.2:.1,s.left/100,'#8b7a4a',470,215,s.p);
+  const fr=s.cone/20,ly=320-fr*140,hw=fr*95;X.fillStyle='#8b7a4a';X.beginPath();X.moveTo(500-hw,ly);X.lineTo(500+hw,ly);X.lineTo(500,320);X.fill();
+  const rh=Math.min(40,s.res*.4);X.fillStyle='#c9a35c';X.beginPath();X.moveTo(500-rh*.68,320-rh);X.lineTo(500+rh*.68,320-rh);X.lineTo(500,320);X.fill();for(let i=0;i<rh/3;i++)C(500+((i*7)%24-12)*rh/40,316-(i*5)%Math.max(1,rh),1.6,'#2d3138');
+  X.strokeStyle='#fff';X.lineWidth=2;X.beginPath();X.moveTo(410,175);X.lineTo(500,318);X.lineTo(590,175);X.stroke();
+  X.strokeStyle='#e8f6ff';X.lineWidth=4;X.beginPath();X.moveTo(395,170);X.lineTo(605,170);X.lineTo(506,322);X.lineTo(506,380);X.moveTo(494,380);X.lineTo(494,322);X.lineTo(395,170);X.stroke();
+  for(const q of s.drips)C(500,q.y,3,s.spill>0?'#b8c9a8':'#a8dcf2');for(const q of s.sp)C(q.x,q.y,4,'#8b7a4a');
+  const fh=Math.min(110,s.flask*1.1);X.save();X.beginPath();X.moveTo(480,400);X.lineTo(480,440);X.lineTo(415,555);X.lineTo(585,555);X.lineTo(520,440);X.lineTo(520,400);X.closePath();X.clip();X.fillStyle=s.spill>4?'#b8c9a8':'#a8dcf2';X.fillRect(400,555-fh,200,fh);X.restore();
+  X.strokeStyle='#e8f6ff';X.lineWidth=4;X.beginPath();X.moveTo(480,400);X.lineTo(480,440);X.lineTo(415,555);X.lineTo(585,555);X.lineTo(520,440);X.lineTo(520,400);X.stroke();
+  T('residue',340,300,15,'#ffc27a');X.strokeStyle='#ffc27a';X.lineWidth=1.5;X.beginPath();X.moveTo(372,300);X.lineTo(488,310);X.stroke();T('filtrate (salt water)',600,520,15,'#9fd8f0');
+  rr(30,580,420,34,10);X.fillStyle='#0007';X.fill();T(`Left to pour: ${Math.round(s.left)}%   Spilled: ${Math.round(s.spill)}%`,46,597,16);
+  rr(760,250,30,150,8);X.fillStyle='#0006';X.fill();X.fillStyle=fr>.8?'#e5533f':'#6fdc8c';X.fillRect(764,396-fr*142,22,fr*142);T('paper fill',800,390,13,'#fff')}};return s};
+STN.magnet=lab=>{const s={sand:[],iron:[],held:[],jar:0,fin:0,fx:[],
+ enter(){for(let i=0;i<280;i++)s.sand.push({x:rnd(250,650),y:rnd(320,450),c:pick(['#d8b26a','#c9a057','#e3c27e'])});for(let i=0;i<70;i++)s.iron.push({x:rnd(255,645),y:rnd(325,445),a:rnd(0,3)});
+  info('<b>Magnetic separation.</b> We dried the residue from the filter paper: sand + iron filings. Move the magnet (wrapped in a plastic bag) over the tray to pick up iron. Then move over the <b>jar</b> and <b>click</b> to pull off the bag and drop the iron in. The magnet holds 20 filings at a time.');controls([{t:'Finished',fn:()=>s.done()},back(lab)])},
+ done(){if(s.fin)return;if(s.jar<42){toast(`Only ${s.jar} of 70 filings collected. Keep going: get at least 42 into the jar.`);return}s.fin=1;lab.complete('magnet',s.jar/70*100)},
+ update(dt){const mx=P.x,my=P.y+34;for(const f of s.iron){const d=Math.hypot(mx-f.x,my-f.y);if(d<90&&s.held.length<20&&d>0){const sp=(1-d/90)*520+60;f.x+=(mx-f.x)/d*sp*dt;f.y+=(my-f.y)/d*sp*dt;if(d<16){f.got=1;s.held.push({dx:rnd(-26,26),dy:rnd(-4,8),a:f.a})}}}
+  s.iron=s.iron.filter(f=>!f.got);for(const f of s.fx){f.vy+=700*dt;f.y+=f.vy*dt}s.fx=s.fx.filter(f=>f.y<580);
+  if(s.jar>=70&&!s.fin){s.fin=1;later(()=>lab.complete('magnet',100),500,()=>lab.st===s)}},
+ draw(){labBg(470);banner('Magnetic separation: only iron is attracted');
+  rr(235,305,430,160,14);X.fillStyle='#6d7a84';X.fill();rr(245,312,410,146,10);X.fillStyle='#b98f52';X.fill();
+  for(const g of s.sand)C(g.x,g.y,2.4,g.c);for(const f of s.iron){X.save();X.translate(f.x,f.y);X.rotate(f.a);X.fillStyle='#2b2f36';X.fillRect(-4,-1.2,8,2.4);X.restore()}
+  T('sand + iron filings',450,485,15,'#fff','center');
+  beaker(790,330,130,140,[{h:Math.min(.8,s.jar/70*.5),c:'#454b55'}]);TB('Iron jar',855,315,20,'#fff','center');T(`${s.jar} / 70 filings`,855,500,16,'#ffc27a','center');
+  for(const f of s.fx)C(f.x,f.y,2.5,'#2b2f36');
+  const x=P.x,y=P.y;X.save();X.translate(x,y);X.lineWidth=16;X.lineCap='butt';X.strokeStyle='#e94f64';X.beginPath();X.arc(0,-26,24,Math.PI,0);X.moveTo(-24,-26);X.lineTo(-24,6);X.moveTo(24,-26);X.lineTo(24,6);X.stroke();X.strokeStyle='#cfd6de';X.beginPath();X.moveTo(-24,6);X.lineTo(-24,24);X.moveTo(24,6);X.lineTo(24,24);X.stroke();
+  rr(-42,-58,84,96,16);X.fillStyle='#ffffff22';X.fill();X.strokeStyle='#ffffff66';X.lineWidth=2;X.stroke();
+  for(const h of s.held){X.save();X.translate(h.dx,34+h.dy);X.rotate(h.a);X.fillStyle='#2b2f36';X.fillRect(-4,-1.2,8,2.4);X.restore()}X.restore();
+  T(`On magnet: ${s.held.length}/20`,30,540,17,'#fff');if(s.held.length>=20)T('Magnet full! Empty it into the jar.',30,570,17,'#ffc27a')},
+ down(){if(P.x>770&&P.y>280&&s.held.length){s.jar+=s.held.length;for(const h of s.held)s.fx.push({x:P.x+h.dx,y:P.y+34,vy:0});s.held=[]}}};return s};
+STN.evap=lab=>{const s={water:100,lost:0,heat:0,spit:[],steam:[],warn:0,fin:0,cr:Array.from({length:60},()=>[rnd(-80,80),rnd(0,1)]),
+ enter(){info('<b>Evaporation.</b> Heat the salty filtrate using the <b>gas slider</b>. Crystals form as the water evaporates. Near the end, hot salt starts <b>spitting</b> out of the basin, so turn the heat <b>down</b>. When crystals appear and only a little water is left, click <b>Turn off & leave to dry</b>. Safety glasses on!');
+  controls([{t:'Gas',range:v=>s.heat=v,min:0,max:100,v:0,u:'%'},{t:'Turn off & leave to dry',fn:()=>s.stop(),cls:'go'},back(lab)])},
+ stop(){if(s.fin)return;if(s.water>25)return toast('Still lots of water. Keep heating until crystals start forming.');s.fin=1;s.heat=0;lab.complete('evap',100-s.lost)},
+ update(dt){if(s.water>0)s.water=Math.max(0,s.water-s.heat*.07*dt);
+  if(s.heat>0&&s.water>0&&Math.random()<s.heat/120)s.steam.push({x:500+rnd(-70,70),y:330,t:1.4});
+  if(s.water<25&&s.heat>35){const r=(s.heat-35)/65*7*dt*(s.water<4?2:1);s.lost=Math.min(100,s.lost+r);if(Math.random()<.5)s.spit.push({x:500+rnd(-60,60),y:340,vx:rnd(-260,260),vy:rnd(-460,-220)});if(!s.warn){s.warn=1;toast('Spitting! Hot salt is jumping out. Turn the heat down!','bad')}}
+  for(const q of s.steam){q.y-=60*dt;q.x+=rnd(-20,20)*dt;q.t-=dt}s.steam=s.steam.filter(q=>q.t>0);
+  for(const q of s.spit){q.vy+=900*dt;q.x+=q.vx*dt;q.y+=q.vy*dt}s.spit=s.spit.filter(q=>q.y<600)},
+ draw(){labBg(560);banner('Evaporation: the water leaves, the salt stays');
+  X.strokeStyle='#3b4148';X.lineWidth=7;X.beginPath();X.moveTo(420,560);X.lineTo(440,400);X.moveTo(580,560);X.lineTo(560,400);X.moveTo(500,560);X.lineTo(500,560);X.stroke();X.fillStyle='#555';X.fillRect(405,396,190,7);
+  X.fillStyle='#8a929b';X.fillRect(485,470,30,80);X.fillRect(460,548,80,12);
+  if(s.heat>0){const fh=20+s.heat*.6;const g=X.createLinearGradient(0,470-fh,0,470);g.addColorStop(0,'#4aa3ff00');g.addColorStop(1,'#4aa3ff');X.fillStyle=g;X.beginPath();X.moveTo(486,470);X.quadraticCurveTo(500+rnd(-3,3),470-fh*1.6,514,470);X.fill()}
+  X.save();X.beginPath();X.ellipse(500,340,115,56,0,0,Math.PI);X.clip();const lvl=s.water/100;X.fillStyle='#bfe6f5';X.fillRect(380,396-lvl*52,240,60);
+  const nc=s.water<45?Math.floor((45-s.water)/45*60):0;X.fillStyle='#fff';for(let i=0;i<nc;i++){const c=s.cr[i];X.fillRect(500+c[0]-3,392-c[1]*(28*(1-Math.abs(c[0])/100))-3,6,6)}X.restore();
+  X.strokeStyle='#f4f1ea';X.lineWidth=5;X.beginPath();X.ellipse(500,340,115,56,0,0,Math.PI);X.moveTo(385,340);X.lineTo(615,340);X.stroke();
+  for(const q of s.steam){X.fillStyle=`rgba(255,255,255,${q.t*.25})`;C(q.x,q.y,10+(1.4-q.t)*14,X.fillStyle)}
+  for(const q of s.spit){X.fillStyle='#fff';X.fillRect(q.x-3,q.y-3,6,6)}
+  rr(30,90,250,150,14);X.fillStyle='#0008';X.fill();T(`Water left: ${Math.round(s.water)}%`,48,120,18);T(`Gas: ${Math.round(s.heat)}%`,48,150,18);T(`Salt lost: ${Math.round(s.lost)}%`,48,180,18,s.lost>0?'#ff8a7a':'#fff');T(nc?'Crystals forming!':'No crystals yet',48,210,16,nc?'#6fdc8c':'#a7cbc9');
+  rr(720,90,250,110,14);X.fillStyle='#0008';X.fill();T('Safety',740,115,18,'#ffc27a');wrapT('Glasses on. Turn heat down near the end. Never touch a hot basin.',845,145,220,14,'#fff')},
+ key(k){if(k==='ArrowUp'||k==='ArrowDown'){s.heat=clamp(s.heat+(k==='ArrowUp'?10:-10),0,100);const i=$('#ctl input');if(i){i.value=s.heat;i.nextElementSibling.textContent=s.heat+'%'}}}};return s};
+SC.lab.key=function(k){if(this.st)return this.st.key&&this.st.key(k);const i=+k-1;if(TOOLS[i])this.tryTool(TOOLS[i].k)};
+
+/* ---------- 3 COOLAMON (yandying) ---------- */
+const YQ=[['People dig a soak in a dry creek bed and clearer water seeps into the hole. The sand around the hole works like a…',['filter','magnet','separating funnel'],'The sand traps mud and debris while water passes through: filtration. (Clearer water is not automatically safe to drink: germs and dissolved substances can still be in it.)'],
+ ['Black bean (Moreton Bay chestnut) seeds are highly poisonous. Aboriginal knowledge holders developed careful, specialised ways to prepare them, including leaching in running water to remove toxins. Leaching works because the toxins…',['dissolve in water and are carried away','are magnetic','are bigger than the seeds'],'Leaching separates by solubility. These seeds can cause serious poisoning: never try preparing them yourself.'],
+ ['Baiame\'s Ngunnhu, the Brewarrina fish traps on the Barwon River, were built by the Ngemba people. Stone walls and pens guide fish in and hold them, while water keeps flowing through gaps between the rocks. Which lab separation uses the same idea of letting water through while holding back bigger things?',['sieving','evaporation','distillation'],'Water passes through the gaps but the fish are held in the pens. A sieve works on the same idea: it separates by size. The Ngunnhu is a living heritage site still cared for by its custodians.']];
+SC.yandy={enter(){this.ps=[];this.on=false;this.fin=0;this.t=60;this.tilt=0;this.col={seed:0,grit:0,husk:0};this.gone={seed:0,grit:0,husk:0};controls([{t:'Back to map',fn:()=>go('hub')}]);info('<b>Coolamon Camp.</b> Read the story, then try yandying for yourself.');
+  const d=modal(`<h2>Yandying with a coolamon</h2><p>For thousands of years, Aboriginal women in desert regions, for example in the Pilbara of Western Australia, have used a <b>coolamon</b> (a curved wooden dish) to <b>yandy</b>: separating seeds from husks and grit with skilled rhythmic movements.</p><p>Light <b>husks</b> are tossed up and carried away by the breeze. Round <b>seeds</b> roll easily. Tiny, rough <b>grit</b> grains stay stuck in the bottom of the dish. The word "yandy" is still used in Australian mining today.</p><p>This game is a <b>simplified model</b> of the idea, not the real technique. <b>Your turn:</b> move the mouse <b>up and down quickly</b> to shake (toss the husks away). Move it <b>left and right</b> to tilt. Tilt gently right so seeds roll into the basket, but not so steep that grit slides in too!</p><p class="small">Knowledge like this belongs to particular Countries and communities and is shared here with respect. (Our school stands on Dharawal Country.)</p><div class="nx"><button class="btn go" id="yg">Start yandying</button></div>`);
+  d.querySelector('#yg').onclick=()=>{closeM();this.start()}},
+ start(){this.prof();Object.assign(this,{ps:[],tilt:0,t:60,col:{seed:0,grit:0,husk:0},gone:{seed:0,grit:0,husk:0},on:true,fin:0});
+  const sp=this.P?Math.min(this.P.um,this.P.ul)*.7:200,add=(type,n,m,mu,r,c)=>{for(let i=0;i<n;i++)this.ps.push({type,m,mu,r,c:pick(c),u:rnd(-sp,sp),h:0,vu:0,vh:0,a:rnd(0,6)})};
+  add('husk',30,.15,.6,9,['#f3e6b8','#e6d293']);add('seed',40,1,.04,7,['#3d2210','#5a3216','#4a2a12']);add('grit',30,2.5,.4,4,['#d8d4cc','#bdb8ae','#e9e6df']);
+  say('Shake first to toss the husks, then tilt gently to roll the seeds into the basket.',6);info('<b>Yandying.</b> <b>Shake:</b> move the mouse up and down quickly to toss light husks into the breeze. <b>Tilt:</b> move the mouse left/right. Gentle right tilt rolls seeds into the basket; too steep and grit slides in. 60 seconds!');
+  controls([{t:'Finished',fn:()=>this.end(),cls:'go'},{t:'Back to map',fn:()=>go('hub')}])},
+ prof(){return;try{const im=IMG.coolamon,w=680,h=Math.round(im.naturalHeight*w/im.naturalWidth),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(im,0,0,w,h);const d=g.getImageData(0,0,w,h).data,top=[];
+   for(let x=0;x<w;x++){let y=0;while(y<h&&d[(y*w+x)*4+3]<128)y++;top.push(y)}
+   const sm=top.map((v,i)=>{let a=0,n=0;for(let k=-6;k<=6;k++){const j=i+k;if(j>=0&&j<w&&top[j]<h){a+=top[j];n++}}return n?a/n:h});
+   const c0=sm[w>>1];let um=0;for(let i=w>>1;i<w-1;i++){if(Math.abs(sm[i+1]-sm[i])>.32||sm[i]>=h)break;um=i-(w>>1)}let ul=0;for(let i=w>>1;i>0;i--){if(Math.abs(sm[i-1]-sm[i])>.32||sm[i]>=h)break;ul=(w>>1)-i}
+   this.P={sm,c0,w,h,um:Math.max(200,um),ul:Math.max(200,ul)}}catch(e){this.P=null}},
+ surfY(u){const P=this.P;if(!P)return -.0003*u*u;const i=clamp(Math.round(u+P.w/2),0,P.w-1);return P.sm[i]-P.c0},
+ slope(u){return this.P?(this.surfY(u-3)-this.surfY(u+3))/6:.0006*u},
+ update(dt){if(!this.on||this.fin)return;this.t-=dt;const tgt=clamp((P.x-500)/450,-1,1)*.6;this.tilt+=(tgt-this.tilt)*Math.min(1,dt*8);
+  const shake=clamp((P.vy-250)/1400,0,1);this.shake=shake;const G0=600,sn=Math.sin(this.tilt);
+  for(const p of this.ps){if(p.h<=0&&shake>0&&Math.random()<.35)p.vh=shake*rnd(160,260)/Math.sqrt(p.m);
+   if(p.h>0||p.vh>0){p.vh-=900*dt;p.h+=p.vh*dt;p.vu+=(-70/Math.pow(p.m,1.6))*dt;p.vu*=p.type==='husk'?.985:1;if(p.h<=0){p.h=0;p.vh=0;if(p.type!=='husk')p.vu*=.25}}
+   else{const a=G0*(sn-this.slope(p.u)),f=p.mu*G0;if(Math.abs(p.vu)<4&&Math.abs(a)<f)p.vu=0;else p.vu+=(a-Math.sign(p.vu||a)*f)*dt;p.vu*=.995}
+   p.u+=p.vu*dt;p.a+=p.vu*dt*.1;
+   const ur=this.P?this.P.um:320,ul=this.P?this.P.ul:320;if(p.u>ur){this.col[p.type]++;p.dead=1;if(p.type==='seed')sfx('click')}else if(p.u<-ul){this.gone[p.type]++;p.dead=1}}
+  this.ps=this.ps.filter(p=>!p.dead);
+  if(this.t<=0||!this.ps.some(p=>p.type==='seed'))this.end()},
+ score(){const hl=this.ps?this.ps.filter(p=>p.type==='husk').length:30;return Math.round(clamp(this.col.seed/40*100-this.col.grit*3-this.col.husk*3-hl*2,0,100))},
+ end(){if(this.fin||!this.on)return;const sc=this.score();if(sc<25){this.fin=1;return fail('yandy','Not quite yet!','Only a few clean seeds were collected (score '+sc+'%). Shake first to blow away the light husks, then tilt gently so the round seeds roll into the basket while the grit stays behind.')}this.fin=1;const st=sc>=75?3:sc>=50?2:1;
+  chain(YQ,c=>{setLog('yandy',[`Yandying: collected ${this.col.seed}/40 seeds with ${this.col.grit} grit and ${this.col.husk} husks in the basket (score ${sc}%).`,`Aboriginal separation techniques quiz: ${c}/3 (soaks = filtration, leaching = solubility, fish traps = sieving).`]);
+   finish('yandy',Math.max(1,st-(c<2?1:0)-(c===0?1:0)),'Coolamon Camp complete!',`Yandying score: <b>${sc}%</b>. Quiz: <b>${c}/3</b>.<br>Yandying separates by <b>size, shape and density</b>. Soaks use <b>filtration</b>, leaching uses <b>solubility</b> and fish traps hold back fish while letting water through, like a <b>sieve</b>.`)})},
+ draw(){if(!this.P)this.prof();if(!cover('country')){X.fillStyle=grad(0,400,'#f7c873','#ec9a62');X.fillRect(0,0,W,H);X.fillStyle='#b5532c';X.fillRect(0,380,W,240)}
+  for(let i=0;i<5;i++){const y=120+i*40,o=(performance.now()/8+i*170)%1100;X.strokeStyle='#ffffff55';X.lineWidth=2;X.beginPath();X.moveTo(1000-o,y);X.lineTo(1000-o-60,y);X.stroke()}T('← breeze',880,110,15,'#fff');
+  X.save();X.shadowColor='#0008';X.shadowBlur=14;X.shadowOffsetY=6;X.fillStyle='#8a6232';X.beginPath();X.ellipse(880,470,74,30,0,0,Math.PI*2);X.fill();X.restore();X.strokeStyle='#5e3f1c';X.lineWidth=2;for(let i=-60;i<=60;i+=12){X.beginPath();X.moveTo(880+i,446);X.quadraticCurveTo(880+i*1.1,472,880+i,496);X.stroke()}X.fillStyle='#4a3016';X.beginPath();X.ellipse(880,462,64,19,0,0,Math.PI*2);X.fill();X.strokeStyle='#c9a060';X.lineWidth=4;X.beginPath();X.ellipse(880,462,66,21,0,0,Math.PI*2);X.stroke();
+  for(let i=0;i<Math.min(40,this.col.seed);i++){X.fillStyle='#3d2210';X.beginPath();X.ellipse(830+(i*13)%100,466-(i%5)*3,6,4.5,i,0,7);X.fill()}for(let i=0;i<this.col.grit;i++)C(840+(i*17)%80,468,3,'#e0ddd6');
+  T('basket',880,510,15,'#fff','center');T('blown away',90,560,15,'#fff','center');
+  X.save();X.translate(500,330);X.rotate(this.tilt);
+  if(imgOk('coolamon')){X.save();X.shadowColor='#0007';X.shadowBlur=24;X.shadowOffsetY=18;X.drawImage(IMG.coolamon,-345,-40,690,100);X.restore()}else{X.fillStyle='#6b3d1e';X.beginPath();X.moveTo(-330,this.surfY(-330)-4);for(let u=-330;u<=330;u+=10)X.lineTo(u,this.surfY(u)+30+(1-(u/330)**2)*22);X.lineTo(330,this.surfY(330)-4);X.closePath();X.fill();
+  X.fillStyle='#a8683a';X.beginPath();X.moveTo(-330,this.surfY(-330)-4);for(let u=-330;u<=330;u+=10)X.lineTo(u,this.surfY(u));X.lineTo(330,this.surfY(330)-4);for(let u=330;u>=-330;u-=10)X.lineTo(u,this.surfY(u)+12);X.closePath();X.fill()}
+  for(const p of this.ps){const y=this.surfY(p.u)-p.h-p.r+(this.P?7:0);if(p.type==='husk'){X.save();X.translate(p.u,y);X.rotate(p.a);X.fillStyle=p.c;X.beginPath();X.ellipse(0,0,p.r,p.r*.4,0,0,7);X.fill();X.restore()}else if(p.type==='seed'){X.fillStyle=p.c;X.beginPath();X.ellipse(p.u,y,p.r,p.r*.72,p.a,0,7);X.fill();X.fillStyle='#ffffff40';X.beginPath();X.ellipse(p.u-2,y-2,p.r*.35,p.r*.2,p.a,0,7);X.fill()}else C(p.u,y,p.r,p.c,'#6b665e',1)}
+  X.restore();
+  if(!this.on)return;
+  rr(16,14,330,104,16);X.fillStyle='#0009';X.fill();T(`Time: ${Math.max(0,Math.ceil(this.t))} s`,34,38,18);T(`Seeds in basket: ${this.col.seed} / 40`,34,64,17,'#ffd9a0');T(`Grit in basket: ${this.col.grit}   Husks left: ${this.ps.filter(p=>p.type==='husk').length}`,34,92,15,'#fff',undefined,700);
+  rr(660,14,324,60,16);X.fillStyle='#0009';X.fill();T('Shake',676,34,15);rr(730,26,240,14,7);X.fillStyle='#ffffff30';X.fill();rr(730,26,240*(this.shake||0),14,7);X.fillStyle='#ffd23f';X.fill();
+  T('Tilt',676,58,15);rr(730,52,240,12,6);X.fillStyle='#ffffff30';X.fill();const tx=850+this.tilt/.6*118;C(tx,58,8,Math.abs(this.tilt)>.36?'#e5533f':Math.abs(this.tilt)>.2?'#6fdc8c':'#fff')}};
+
+/* ---------- 4 DESAL PLANT ---------- */
+const DQ=[['In reverse osmosis, high pressure pushes seawater against a special membrane. Why does fresh water come out the other side?',['the membrane lets water molecules through but rejects most of the dissolved salt','salt is magnetic','salt boils before water does'],'The membrane is selective: water molecules get through, dissolved salt mostly does not. It works a bit like a super-fine filter, but at the level of particles.'],
+ ['Why are seaweed, sand and other particles removed by screens and filters BEFORE the water reaches the membranes?',['big particles would clog and damage the delicate membranes','the membranes need seaweed to work','seaweed makes seawater saltier'],'Remove big particles first, fine particles last: the same rule you used in the Field Lab. The real plant also treats and tests the water before it goes to the city.']];
+SC.desal={enter(){Object.assign(this,{t:75,p:0,tank:55,dmg:0,clog:15,del:0,low:100,fin:0,on:false,mol:[],rate:0,w1:0,flow:0,weed:Array.from({length:12},()=>[rnd(240,300),rnd(345,445),rnd(0,6)])});
+  for(let i=0;i<46;i++)this.mol.push({x:rnd(500,570),y:rnd(130,250),vx:rnd(-60,60),vy:rnd(-60,60),s:i<12});
+  controls([{t:'Back to map',fn:()=>go('hub')}]);info('<b>Desal Plant.</b> Read the briefing.');
+  const d=modal(`<h2>Desal Plant Operator</h2><p>Sydney's desalination plant at Kurnell turns seawater into drinking water using <b>reverse osmosis</b>: seawater is pushed at high pressure through membranes with tiny pores. Water molecules get through; dissolved salt doesn't.</p><p><b>Your shift: keep the city's water tank from running dry for 75 seconds.</b></p><p>1. <b>Click the intake screen</b> when seaweed clogs it.<br>2. Set the <b>pump pressure</b> (slider or ↑ ↓ keys). In this game, below 50 bar little water gets through and above 75 bar the membranes get damaged. (The real plant runs at around 60 bar.)</p><div class="nx"><button class="btn go" id="dg">Start shift</button></div>`);
+  d.querySelector('#dg').onclick=()=>{closeM();this.start()}},
+ start(){this.on=true;this.p=40;say('Push the pressure into the green zone, and keep that intake screen clear!',5);this.ctl=controls([{t:'Pump pressure',range:v=>this.p=v,min:0,max:100,v:40,u:' bar'},{t:'Back to map',fn:()=>go('hub')}]);
+  info('<b>Keep the city tank above zero!</b> Click the <b>intake screen</b> to clear seaweed. Keep pump pressure in the <b>green zone (50–75 bar)</b>. Watch the membrane zoom to see salt being held back.')},
+ setP(v){this.p=clamp(v,0,100);const c=this.ctl&&this.ctl[0];if(c&&c.el){c.el.value=this.p;c.out.textContent=this.p+' bar'}},
+ key(k){if(k==='ArrowUp')this.setP(this.p+5);if(k==='ArrowDown')this.setP(this.p-5)},
+ update(dt){this.w1+=dt;if(!this.on||this.fin)return;this.t-=dt;this.clog=Math.min(100,this.clog+dt*(2+Math.random()*2.4));
+  const flow=1-this.clog/100,drive=clamp((this.p-48)/14,0,1);this.rate=flow*drive;this.flow=flow;
+  this.tank=clamp(this.tank+this.rate*6*dt-2.5*dt,0,100);this.del+=this.rate*dt*1.2;this.low=Math.min(this.low,this.tank);
+  if(this.p>75){this.dmg+=(this.p-75)*.3*dt;if(!this.warned){this.warned=1;toast('Pressure too high! The membranes are being damaged.','bad')}}else this.warned=0;
+  if(this.p<50&&this.p>0&&!this.lw){this.lw=1;toast('Pressure too low: the salt water pushes back and little fresh water gets through.')}if(this.p>=50)this.lw=0;
+  for(const m of this.mol){m.x+=m.vx*dt+(drive*80*dt);m.y+=m.vy*dt;if(m.y<120||m.y>260)m.vy*=-1;
+   if(m.s){if(m.x>566){m.x=566;m.vx=-Math.abs(m.vx)}}else if(m.x>566&&drive<=0){m.x=566;m.vx=-Math.abs(m.vx)}
+   if(m.x<500){m.x=500;m.vx=Math.abs(m.vx)}if(m.x>650){m.x=500;m.y=rnd(130,250)}}
+  if(this.dmg>=100){this.fin=1;fail('desal','Membranes burst!','The pressure was too high for too long. Keep it in the green zone (50–75 bar).')}
+  else if(this.tank<=0){this.fin=1;fail('desal','The city ran dry!','Keep the screen clear and the pressure above 50 bar so water keeps flowing.')}
+  else if(this.t<=0){this.fin=1;const st=this.low>=25&&this.dmg<40?3:this.low>=8?2:1;
+   chain(DQ,c=>{setLog('desal',[`Ran the desalination plant for 75 s: delivered ${this.del.toFixed(1)} ML, lowest tank ${Math.round(this.low)}%, membrane damage ${Math.round(this.dmg)}%.`,`Reverse osmosis quiz: ${c}/2.`]);
+    finish('desal',Math.max(1,st-(c<1?1:0)),'Shift complete!',`You delivered <b>${this.del.toFixed(1)} megalitres</b> of fresh water. Reverse osmosis uses <b>pressure</b> to push water through a <b>selective membrane</b> that holds back most dissolved salt. Screens remove big particles first, just like your sieve.`)})}},
+ draw(){const t=this.w1;if(!cover('desal')){X.fillStyle=grad(0,H,'#8fd0e4','#d9c79a');X.fillRect(0,0,W,H)}
+  const path=(pts,col,spd,n,r=4)=>{let L=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push(d);L+=d}
+   for(let k=0;k<n;k++){let d=(t*spd+k*L/n)%L,i=0;while(i<seg.length-1&&d>seg[i]){d-=seg[i];i++}const f=d/seg[i],x=pts[i][0]+(pts[i+1][0]-pts[i][0])*f,y=pts[i][1]+(pts[i+1][1]-pts[i][1])*f;X.save();X.shadowColor=col;X.shadowBlur=10;C(x,y,r,col);X.restore()}};
+  if(this.on){path([[62,432],[92,414],[188,408],[222,378],[252,343],[334,340],[480,345]],'#d9f3ff',25+80*(this.flow||0),16);
+   if(this.rate>.02)path([[757,340],[790,330],[813,320],[880,316]],'#7fe0ff',40+160*this.rate,8,5);
+   if(this.rate>.02)path([[480,352],[330,360],[200,420],[110,450],[70,470]],'#ffffff88',30+60*this.rate,7,3)}
+  const nw=Math.round(this.clog/100*12);for(let i=0;i<nw;i++){const w=this.weed[i],sw=Math.sin(t*2+i)*.3;X.save();X.translate(40+(i*13)%46,412+(i*7)%40);X.rotate(w[2]+sw);X.fillStyle=i%2?'#2f6b26':'#4b8a2e';X.beginPath();X.ellipse(0,0,15,5,0,0,Math.PI*2);X.fill();X.restore()}
+  if(this.on&&this.clog>50){const r=40+((t*50)%24);X.strokeStyle=`rgba(255,90,60,${1-(r-40)/24})`;X.lineWidth=5;X.beginPath();X.arc(62,432,r,0,Math.PI*2);X.stroke()}
+  X.save();X.shadowColor='#0007';X.shadowBlur=10;rr(14,480,190,64,14);X.fillStyle='#0b2a30e6';X.fill();X.restore();T('Intake screen',28,500,15,'#fff');rr(28,516,160,14,7);X.fillStyle='#ffffff25';X.fill();rr(28,516,Math.max(4,1.6*this.clog),14,7);X.fillStyle=this.clog>60?'#e5533f':'#ffd23f';X.fill();T(this.clog>60?'Clogged! Click the screen':'Seaweed build-up',28,537,11,this.clog>60?'#ff9a8a':'#a7cbc9',undefined,700);
+  if(this.on){const hot=this.p>80;X.save();X.globalAlpha=hot?.35+.25*Math.sin(t*12):this.rate>.02?.18:0;X.fillStyle=hot?'#ff3b2f':'#7fe0ff';rr(488,250,272,90,10);X.fill();X.restore()}
+  if(this.dmg>30){X.strokeStyle='#e5533f';X.lineWidth=3;X.beginPath();X.moveTo(600,262);X.lineTo(612,280);X.lineTo(603,292);X.lineTo(618,310);X.stroke()}
+  X.strokeStyle='#ffffffcc';X.lineWidth=2;X.setLineDash([5,5]);X.beginPath();X.moveTo(620,205);X.lineTo(625,262);X.stroke();X.setLineDash([]);
+  X.save();X.shadowColor='#0008';X.shadowBlur=20;C(615,118,86,'#fff');X.restore();
+  X.save();X.beginPath();X.arc(615,118,80,0,Math.PI*2);X.clip();X.fillStyle='#17506a';X.fillRect(530,30,82,180);X.fillStyle='#2a8db0';X.fillRect(612,30,100,180);
+  X.strokeStyle='#e8eef2';X.lineWidth=5;X.setLineDash([12,6]);X.beginPath();X.moveTo(612,30);X.lineTo(612,210);X.stroke();X.setLineDash([]);
+  T('sea',570,186,11,'#ffffffcc','center',800);T('fresh',655,186,11,'#ffffffcc','center',800);for(const m of this.mol){const x=m.x+46,y=m.y-72;if(m.s){C(x,y,7.5,'#f6f2ff','#a070e0',2.5)}else{C(x,y,4,'#9fe6ff');C(x-1.2,y-1.2,1.4,'#fff')}}X.restore();
+  rr(555,22,120,22,11);X.fillStyle='#0b2a30dd';X.fill();T('Membrane zoom',615,33,12,'#fff','center');
+  rr(530,210,170,24,12);X.fillStyle='#0b2a30e6';X.fill();C(546,222,5,'#f6f2ff','#a070e0',2);T('salt',556,222,12,'#fff',undefined,800);C(600,222,4,'#9fe6ff');T('water',609,222,12,'#fff',undefined,800);T('→',668,222,14,'#ffd23f','center');
+  X.save();X.shadowColor='#0007';X.shadowBlur=10;rr(840,198,136,44,12);X.fillStyle='#0b2a30e6';X.fill();X.restore();T(`City supply ${Math.round(this.tank)}%`,908,220,15,this.tank<20?'#ff8a7a':'#fff','center');
+  rr(974,240,16,100,8);X.fillStyle='#0b2a3099';X.fill();const th=this.tank;rr(976,338-th*.96,12,Math.max(2,th*.96),6);X.fillStyle=th<20?'#e5533f':'#3fb0ff';X.fill();
+  const gx=915,gy=525;X.save();X.shadowColor='#0008';X.shadowBlur=14;rr(838,448,154,158,16);X.fillStyle='#0b2a30ee';X.fill();X.restore();T('Pump pressure',gx,464,14,'#fff','center');
+  C(gx,gy,52,'#f4f6f8','#2b3238',4);const ang=p=>Math.PI*.8+p/100*Math.PI*1.4;[[0,50,'#b0b8bf'],[50,75,'#2fb86f'],[75,100,'#e5533f']].forEach(([a,b,c])=>{X.strokeStyle=c;X.lineWidth=8;X.beginPath();X.arc(gx,gy,42,ang(a),ang(b));X.stroke()});
+  const pa=ang(this.p);X.strokeStyle='#111';X.lineWidth=4;X.beginPath();X.moveTo(gx,gy);X.lineTo(gx+Math.cos(pa)*38,gy+Math.sin(pa)*38);X.stroke();C(gx,gy,6,'#111');T(`${Math.round(this.p)} bar`,gx,gy+26,13,'#111','center');T('↑ ↓ or slider',gx,592,11,'#a7cbc9','center',700);
+  if(!this.on)return;X.save();X.shadowColor='#0007';X.shadowBlur=10;rr(14,14,300,100,16);X.fillStyle='#0b2a30e6';X.fill();X.restore();
+  TB(`Shift: ${Math.max(0,Math.ceil(this.t))} s`,30,38,22,'#fff');T(`Delivered: ${this.del.toFixed(1)} megalitres`,30,64,15,'#9fe6ff');T('Membrane damage',30,90,13);rr(150,82,150,14,7);X.fillStyle='#ffffff25';X.fill();rr(150,82,Math.max(3,this.dmg*1.5),14,7);X.fillStyle='#e5533f';X.fill()},
+ down(){if(this.on&&(Math.hypot(P.x-62,P.y-432)<70||P.x<205&&P.y>478&&P.y<546)){if(this.clog>3){this.clog=Math.max(0,this.clog-40);sfx('clink');popup('Screen cleaned!',90,380,'#6fdc8c',22)}}}};
+
+/* ---------- 5 GUMTREE CREEK ---------- */
+const PO=[{k:'litter',n:'Paper scraps',m:'models plastic litter',c:'#f2f2f2'},{k:'oil',n:'Cooking oil',m:'models an oil spill',c:'#e0a526'},{k:'silt',n:'Garden soil',m:'models mud from a building site',c:'#7a5230'},{k:'iron',n:'Iron filings',m:'models solid scrap metal',c:'#454b55'},{k:'salt',n:'Salt',m:'models dissolved substances (e.g. fertiliser)',c:'#ffffff'}];
+const RD=[['litter','Litter'],['oil','Oil film'],['silt','Turbidity (mud)'],['iron','Metals'],['salt','Salinity']];
+const CT=[{k:'sieve',n:'Sieve'},{k:'funnel',n:'Separating funnel'},{k:'filter',n:'Filter'},{k:'magnet',n:'Magnet'},{k:'distil',n:'Distillation'},{k:'evap',n:'Evaporation'},{k:'chrom',n:'Chromatography'}];
+function creekSim(plan){const v={litter:100,oil:100,silt:100,iron:100,salt:100};let lost=0,unsafe=0;const steps=[];
+  for(const k of plan){let m,ok=true;
+   if(lost){m='No water left to treat.';ok=false}
+   else if(k==='sieve'){m=v.litter?'Caught the paper scraps: bigger than the mesh holes.':'Nothing big left to catch.';v.litter=0}
+   else if(k==='funnel'){if(v.litter){m='Paper scraps blocked the tap! Sieve first.';ok=false}else if(v.oil){v.oil=0;m='Oil floated as a top layer; the water was drained off underneath.'}else m='No oil layer left.'}
+   else if(k==='filter'){if(v.litter){m='Clogged by paper scraps! Sieve first.';ok=false}else if(v.oil){m='Oil coated the filter paper and blocked it.';ok=false}else{const had=v.silt||v.iron;v.silt=0;v.iron=0;m=had?'Trapped soil and iron filings. Salt passed through: it is dissolved.':'Nothing insoluble left. Dissolved salt passes through.'}}
+   else if(k==='magnet'){m=v.iron?'Pulled out the iron filings: iron is magnetic.':'No iron left.';v.iron=0}
+   else if(k==='distil'){if(v.oil){unsafe=1;m='DANGER: heating oil is a fire risk and it boiled over with the steam! This trial is unsafe. Remove oil before heating.';v.salt=0;v.silt=0;v.iron=0;v.litter=0;v.oil=45;ok=false}else{v.salt=0;v.silt=0;v.iron=0;v.litter=0;m='Boiled the water and cooled the steam: pure water collected. Salt stayed behind.'}}
+   else if(k==='evap'){lost=1;v.salt=0;m='All the water evaporated! Salt crystals left, but no water to return to the creek.';ok=false}
+   else if(k==='chrom'){m='Chromatography separates tiny samples of dissolved substances (like dyes). It can\'t clean a whole creek.';ok=false}
+   steps.push({k,m,ok,after:{...v}})}
+  return{steps,v,lost,unsafe,pass:!lost&&!unsafe&&Object.values(v).every(x=>x<=10)}}
+SC.creek={enter(){Object.assign(this,{asked:0,phase:'model',added:{},drag:null,plan:[],trials:[],run:null,fair:0,vals:{litter:0,oil:0,silt:0,iron:0,salt:0},fx:{x:300,y:320,d:1},bub:[]});
+  info('<b>Gumtree Creek Rescue: Step 1, Model.</b> A storm has washed pollution into the creek. Build a <b>model</b> of it: drag each lab substance from the shelf into the tank. Each one stands in for a real pollutant.');controls([{t:'Back to map',fn:()=>go('hub')}])},
+ tank(){const v=this.vals,t=performance.now()/1000,wl=140;
+  if(!cover('creek')){X.fillStyle=grad(0,H,'#3d9ec4','#1c4f63');X.fillRect(0,0,W,H)}
+  const mud=v.silt/100;if(mud>0){X.fillStyle=`rgba(112,84,40,${mud*.62})`;X.fillRect(0,wl,W,H-wl);for(let i=0;i<60*mud;i++){C((i*97+t*8*(i%3+1))%W,wl+30+(i*53)%430,1.5+(i%3),`rgba(90,62,28,${.5*mud})`)}}
+  if(v.salt>10){for(let i=0;i<24;i++){const a=.3+.3*Math.sin(t*3+i);C((i*131)%W,wl+40+(i*71)%400,1.8,`rgba(255,255,255,${a*v.salt/100})`)}}
+  if(v.oil>10){const og=X.createLinearGradient(0,0,W,0);['#e0a52699','#7b5cffaa','#2fb8a088','#e0a52699','#ff7ab088','#e0a52699'].forEach((c,i,a)=>og.addColorStop(i/(a.length-1),c));X.globalAlpha=v.oil/100;X.fillStyle='rgba(60,40,10,.55)';X.fillRect(0,wl-2,W,26);X.fillStyle=og;X.beginPath();X.moveTo(0,wl-6);for(let x=0;x<=W;x+=20)X.lineTo(x,wl-6+Math.sin(x/40+t*2)*3);X.lineTo(W,wl+22);X.lineTo(0,wl+22);X.fill();X.globalAlpha=1}
+  if(v.litter>10)for(let i=0;i<10;i++){const x=40+i*95+Math.sin(t+i)*10,y=wl+4+Math.sin(t*2+i)*4;X.save();X.translate(x,y);X.rotate(Math.sin(t+i*2)*.4+i);X.fillStyle=i%3?'#f4f4f0':'#e94f64';X.fillRect(-11,-7,22,14);X.fillStyle='#0002';X.fillRect(-11,3,22,4);X.restore()}
+  if(v.iron>10)for(let i=0;i<70;i++){X.save();X.translate((i*53)%W,560+(i*29)%50);X.rotate(i);X.fillStyle='#2b2f36';X.fillRect(-5,-1.4,10,2.8);X.restore()}
+  const happy=Object.values(v).every(q=>q<=10);fish(this.fx.x,this.fx.y,this.fx.d,happy);fish(this.fx.x-120*this.fx.d,this.fx.y+60,this.fx.d,happy)},
+ readings(x,y,w,vals,title){rr(x,y,w,150,14);X.fillStyle='#0b2a30dd';X.fill();T(title,x+14,y+20,16,'#ffc27a');
+  RD.forEach(([k,n],i)=>{const yy=y+44+i*21,bw=w-170;T(n,x+14,yy,13,'#fff',undefined,700);rr(x+140,yy-7,bw,14,7);X.fillStyle='#ffffff20';X.fill();const v=vals[k];if(v>0){rr(x+140,yy-7,Math.max(4,bw*v/100),14,7);X.fillStyle=v>10?'#e5533f':'#2fb86f';X.fill()}X.fillStyle='#6fdc8c';X.fillRect(x+140+bw*.1,yy-9,2,18)});
+  T('green line = game target (model only)',x+w-14,y+20,12,'#a7cbc9','right',700)},
+ update(dt){const f=this.fx,sad=Object.values(this.vals).some(q=>q>10);f.x+=f.d*(sad?25:80)*dt;if(f.x>(this.phase==='model'?560:900))f.d=-1;if(f.x<90)f.d=1;f.y=(this.phase==='model'?300:378)+Math.sin(performance.now()/600)*20;
+  const r=this.run;if(r&&!r.done){r.t+=dt;const i=Math.floor(r.t/1.4);if(i!==r.i&&i<r.res.steps.length){r.i=i;const st=r.res.steps[i];this.vals={...st.after};sfx(st.ok?'good':'bad');if(!st.ok)shake(6)}if(r.t>=r.res.steps.length*1.4+.5){r.done=1;this.afterRun()}}},
+ draw(){this.tank();
+  if(this.phase==='model'){X.save();X.shadowColor='#0008';X.shadowBlur=18;rr(620,66,370,388,18);X.fillStyle='#0b2a30d9';X.fill();X.restore();rr(700,26,210,36,18);X.fillStyle='#0b2a30e6';X.fill();TB('Pollution shelf',805,45,20,'#fff','center');
+   PO.forEach((p,i)=>{const y=80+i*74,has=this.added[p.k];rr(630,y,350,64,14);X.fillStyle=has?'#ffffff08':(P.x>630&&P.y>y&&P.y<y+64?'#ffffff36':'#ffffff1c');X.fill();C(662,y+32,18,p.c,'#0006',2);TB(p.n,692,y+22,19,has?'#ffffff60':'#fff');T(p.m,692,y+46,13,has?'#ffffff50':'#a7cbc9',undefined,700);if(has)T('✓ added',960,y+32,14,'#6fdc8c','right')});
+   this.readings(40,460,560,this.vals,'Water tests');
+   rr(630,470,350,60,14);X.fillStyle='#0b2a30d9';X.fill();wrapT('← Drag each substance into the creek',805,492,330,16,'#ffc27a');
+   if(this.drag){const p=PO.find(q=>q.k===this.drag);X.save();X.shadowColor='#000a';X.shadowBlur=16;C(P.x,P.y,26,p.c,'#fff',3);X.restore();T(p.n,P.x,P.y+38,15,'#fff','center')}}
+  else{this.drawPlan()}},
+ drawPlan(){const run=this.run;X.fillStyle='rgba(4,22,30,.55)';X.fillRect(0,0,W,400);const live=run&&!run.done;TB(live?'Running trial '+(this.trials.length+1):this.trials.length?'Improve your plan and run another trial':'Plan your treatment line',W/2,34,26,'#fff','center');
+  for(let i=0;i<5;i++){const x=40+i*190,y=70,k=this.plan[i],act=run&&run.i===i&&!run.done;rr(x,y,160,100,14);X.fillStyle=act?'#ff8a2a':k?'#2f6f80':'#ffffff12';X.fill();X.strokeStyle='#ffffff40';X.setLineDash(k?[]:[6,6]);X.lineWidth=2;X.stroke();X.setLineDash([]);
+   if(k){icon(k,x+80,y+42);T(CT.find(c=>c.k===k).n,x+80,y+86,14,'#fff','center')}else T(`Step ${i+1}`,x+80,y+50,15,'#ffffff70','center');if(i<4)T('→',x+175,y+50,22,'#ffffff80','center')}
+  if(live){const s=run.res.steps[run.i];if(s){rr(40,190,920,60,14);X.fillStyle=s.ok?'#1f6a45':'#7a2a22';X.fill();wrapT(`${CT.find(c=>c.k===s.k).n}: ${s.m}`,500,212,880,17,'#fff')}}
+  else{T('Click equipment to add it to the next step. Click a step to remove it.',500,215,16,'#a7cbc9','center',700);
+   CT.forEach((c,i)=>{const x=24+i*137,y=250,hov=P.x>x&&P.x<x+127&&P.y>y&&P.y<y+100;rr(x,y,127,100,14);X.fillStyle=hov?'#ffffff33':'#ffffff17';X.fill();icon(c.k,x+63,y+40);T(c.n,x+63,y+84,13,'#fff','center')})}
+  this.readings(40,410,520,this.vals,live?'Water tests (live)':run?'Water tests after last trial':'Water tests before treatment');
+  rr(580,410,380,150,14);X.fillStyle='#0b2a30dd';X.fill();T('Trials',596,430,16,'#ffc27a');
+  if(!this.trials.length)wrapT('No trials yet. Plan your line and click Run trial.',770,470,340,14,'#a7cbc9');
+  this.trials.slice(-4).forEach((t,i)=>{const n=this.trials.length-Math.min(4,this.trials.length)+i+1;T(`${n}. ${t.pass?'✓ SAFE':'✗ unsafe'}`,596,458+i*24,14,t.pass?'#6fdc8c':'#ff8a7a');{let txt=t.plan.map(k=>CT.find(c=>c.k===k).n).join(' → ');X.font='700 12px Nunito, sans-serif';while(X.measureText(txt).width>255&&txt.length>4)txt=txt.slice(0,-2);if(txt.length<t.plan.map(k=>CT.find(c=>c.k===k).n).join(' → ').length)txt+='…';T(txt,690,458+i*24,12,'#fff',undefined,700)}});
+  },
+ down(){if(this.phase==='model'){const i=Math.floor((P.y-80)/74);if(P.x>630&&i>=0&&i<5&&(P.y-80)%74<64&&!this.added[PO[i].k])this.drag=PO[i].k;return}
+  if(this.phase!=='plan'||this.run&&!this.run.done)return;
+  for(let i=0;i<5;i++){const x=40+i*190;if(P.x>x&&P.x<x+160&&P.y>70&&P.y<170&&this.plan[i]){this.plan.splice(i,1);return}}
+  CT.forEach((c,i)=>{const x=24+i*137;if(P.x>x&&P.x<x+127&&P.y>250&&P.y<350){if(this.plan.length<5)this.plan.push(c.k);else toast('Your line is full (5 steps). Click a step to remove it.')}})},
+ up(){if(this.phase==='model'&&this.drag){if(P.x>40&&P.x<600&&P.y>80&&P.y<440){this.added[this.drag]=1;this.vals[this.drag]=100;sfx('pop');shake(5);const p=PO.find(q=>q.k===this.drag);toast(`${p.n} added: it ${p.m}.`)}this.drag=null;
+   if(Object.keys(this.added).length===5&&!this.asked){this.asked=1;later(()=>ask('The creek model is polluted! Which is the best hypothesis for your investigation?',['If we remove large pieces first and finish with distillation, then all five test readings will drop below the target line, because each step uses a different property.','If we stir the water, then the pollution will disappear.','The water can\'t be cleaned because the pollutants are mixed in.'],0,'A good hypothesis is testable and gives a reason: "If… then… because…". It predicts what we can measure: our test readings.',()=>this.toPlan()),700)}}},
+ cancel(){this.drag=null},
+ toPlan(){this.phase='plan';this.before={...this.vals};say('Now design your treatment line. Think: which property makes each pollutant different from water?',7);
+  info('<b>Step 2, Plan & conduct.</b> Build a treatment line of up to 5 steps, then click <b>Run trial</b>. Read what happens at each step. If the water isn\'t safe, change your plan and test again. Fewer trials = more stars!');
+  controls([{t:'Run trial',fn:()=>this.go1(),cls:'go'},{t:'Clear',fn:()=>{if(!this.run||this.run.done){this.plan=[];this.run=null;this.vals={...this.before}}}},{t:'Back to map',fn:()=>go('hub')}])},
+ go1(){if(this.run&&!this.run.done||modalOn())return;if(!this.plan.length)return toast('Add at least one step first.','bad');
+  if(!this.fair)return ask('To make each trial a fair test, what must stay the same?',['The amount of each pollutant in the model creek','The order of the treatment steps','Nothing needs to stay the same'],0,'Controlled variables stay the same, so only the thing you change (your treatment line) affects the result.',ok=>{this.fair=1;this.fairOk=ok;this.go1()});
+  this.vals={...this.before};this.run={res:creekSim(this.plan),t:0,i:-1,done:0}},
+ afterRun(){const r=this.run.res;this.trials.push({plan:this.plan.slice(),pass:r.pass,v:r.v});
+  if(r.pass){const n=this.trials.length,st=Math.max(1,(n===1?3:n<=3?2:1));
+   ask('Conclusion: why couldn\'t a filter on its own make the creek water safe?',['Salt is dissolved, so its particles pass straight through filter paper','Filter paper is magnetic','Oil is heavier than water'],0,'To remove dissolved substances you need a method that separates the water from them, like distillation (boiling point) or reverse osmosis (a selective membrane).',ok=>{
+    const d=modal(`<h2>Creek saved!</h2><p>Your line: <b>${this.plan.map(k=>CT.find(c=>c.k===k).n).join(' → ')}</b> made the water safe in <b>${n}</b> trial${n>1?'s':''}.</p><p class="q">Last question: how is our model different from a real creek? (1–2 sentences, goes in your report. A good answer is worth a star!)</p><textarea id="refl" placeholder="A real creek is different because…"></textarea><div class="nx"><button class="btn go" id="sv">Save & finish</button></div>`);
+    d.querySelector('#sv').onclick=()=>{const txt=d.querySelector('#refl').value.trim();
+     setLog('creek',['Modelled a polluted creek: paper scraps (litter), cooking oil (oil spill), soil (mud), iron filings (scrap metal), salt (fertiliser).',`Fair test: kept the amount of each pollutant the same (${this.fairOk?'answered correctly':'needed help'}).`,...this.trials.map((t,i)=>`Trial ${i+1}: ${t.plan.map(k=>CT.find(c=>c.k===k).n).join(' → ')} = ${t.pass?'SAFE':'unsafe'}`),`Conclusion question: ${ok?'correct':'incorrect'}.`,'Model vs real creek: '+(txt||'(no answer written)')]);
+     finish('creek',Math.max(1,st-(ok?0:1)-(txt.length<15?1:0)),'Gumtree Creek is healthy again!','The fish are back! You modelled the pollution, planned a fair test, ran trials and improved your plan, just like real environmental scientists.')}})}
+  else{const left=RD.filter(([k])=>r.v[k]>10).map(([,n])=>n);toast(r.unsafe?'Unsafe method: never heat water with oil in it. Change your plan.':r.lost?'No water left! Evaporation removes the water itself.':'Still above target: '+left.join(', ')+'. Change your plan and try again.','bad')}}};
+
+/* ---------- report & start ---------- */
+function reportText(){const n=Object.values(G.stars).reduce((a,b)=>a+b,0);const L=[`CREEK CRISIS: separating mixtures lab report`,`Name: ${G.name||'(no name)'}    Date: ${new Date().toLocaleDateString('en-AU')}    Stars: ${n}/15`,''];
+  for(const l of LOC){L.push(`${l.n} (${l.dp}): ${(G.stars[l.k]?'★'.repeat(G.stars[l.k]):'not completed')}`);for(const x of G.log[l.k]||[])L.push('   - '+x);L.push('')}return L.join('\n')}
+function report(){const d=modal(`<h2>My lab report</h2><p>Copy your report and paste it where your teacher asked (for example your class's online assignment). Finish all 5 locations first for full marks!</p><textarea id="rt" readonly></textarea><div class="nx"><button class="btn" id="cl">Close</button><button class="btn go" id="cp">Copy report</button></div>`);
+  const t=d.querySelector('#rt');t.value=reportText();d.querySelector('#cl').onclick=closeM;
+  d.querySelector('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(t.value);toast('Report copied! Now paste it into your assignment.','good')}catch(e){t.focus();t.select();toast('The text is selected. Press Ctrl+C (Cmd+C on Mac), or long-press it and choose Copy.')}}}
+function startScreen(){const d=modal(`<h2>Welcome to Creek Crisis!</h2><p>A storm has polluted Gumtree Creek. As the council's new water scientist, you'll learn how to separate mixtures and then save the creek.</p><p><b>What to do:</b> play the 5 locations on the map in order. Each is worth up to 3 stars. At the end, click <b>My report</b>, copy it and hand it in.</p>${CANSAVE?'':'<p class="no"><b>Heads up:</b> this browser can\'t save your progress. Play in one sitting and copy your report before you close the page.</p>'}<p class="q">Type your name</p><p class="small">On a shared computer? Typing a different name starts a fresh game.</p><input type="text" id="nm" maxlength="40" autocomplete="off"><div class="nx"><button class="btn go" id="st">Start</button></div>`);
+  const i=d.querySelector('#nm');i.value=G.name||'';const s=()=>{const nn=i.value.trim();if(G.name&&nn&&nn.toLowerCase()!==G.name.toLowerCase()&&Object.keys(G.stars).length){G={name:nn,stars:{},log:{},mute:G.mute};toast('New player: starting a fresh game for '+nn+'.')}G.name=nn;save();hud();try{ac()}catch(e){}go('hub');{const nx=LOC.find(l=>!G.stars[l.k]),hi=`Hi${G.name?' '+G.name.split(' ')[0]:''}! `;say(nx?(Object.keys(G.stars).length?hi+`Welcome back. Next stop: ${nx.n.slice(2)}!`:hi+"I'm Dr Rivers, the council water scientist. Gumtree Creek is in trouble. Start at the Particle Lab!"):hi+'You finished every mission! Replay any of them to improve your stars, then copy your report.',8)}};d.querySelector('#st').onclick=s;i.onkeydown=e=>{if(e.key==='Enter')s()};setTimeout(()=>i.focus(),50)}
+const sb=$('#snd');const sndUI=()=>{sb.textContent=G.mute?'Sound off':'Sound on';sb.setAttribute('aria-pressed',!G.mute)};sndUI();sb.onclick=()=>{G.mute=!G.mute;save();sndUI();if(!G.mute){ac();sfx('click')}};$('#mapb').onclick=()=>{if(!modalOn())go('hub')};$('#repb').onclick=()=>{if(!modalOn())report()};
+hud();cur=SC.hub;curName='hub';SC.hub.enter();startScreen();requestAnimationFrame(loop);
+}
+</script>
+<script src="https://irvincisneros-png.github.io/assets/hub-link.js" data-position="bottom-right" data-year="7" data-theme="dark" defer></script>
+</body>
+</html>

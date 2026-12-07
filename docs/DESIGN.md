@@ -1,0 +1,38 @@
+# Creek Crisis v3: design spec for level builders
+
+Year 7 NSW Science, Solutions & Mixtures (4.4.2, 4.4.3, 4.4.4, 4.4.5, 4.4.6, 4.5.1).
+Played **unsupervised** (casual relief teacher) on school laptops/Chromebooks, ~2 periods total.
+The teacher (Irvin) rejected two earlier versions as "an online worksheet", "basic", "half-baked AI slop", "students just guessing and retrying", "no information", "boring", and "backgrounds scream AI". Your level must clear that bar.
+
+## Non-negotiable quality bar
+- **Real-time 3D in three.js r169** (vendored, import from `'three'` / `'three/addons/...'`). **No bitmap AI art, no stock images.** Everything is modelled procedurally in code: lathe glassware, extruded/beveled shapes, instanced foliage, canvas textures for wood grain, paper, labels, water ripples. Aim for *stylised realism*: believable proportions, PBR materials, soft shadows, warm key light + cool fill, careful camera framing, depth (foreground/midground/background), subtle ambient motion (water shimmer, leaves sway, steam, dust).
+- **Polish details**: bevels/rounded edges (RoundedBoxGeometry is exported from engine.js), rims, seams, bolts, labels printed on equipment via canvas textures, contact shadows, liquids with meniscus/top surface, particles that settle and pile, smooth eased animations, hover highlights (emissive tint) on interactive objects, cursor feedback, satisfying sounds (`C.sfx`, `C.noise`).
+- **Depth, not guessing**: every action produces a visible, *explained* consequence. The right-hand **field notebook** (`C.notebook(html)`) is where the science lives: what is happening right now, why (particle-level explanation), what property is being used, real-world link, and a "live" box (`<div class="live">` updated via `C.nbLive(html)`) that narrates the current state with numbers. Students should be able to succeed by *reasoning from the notebook*, not by trial and error.
+- **No exploits**: scoring must reflect understanding and skill. Spamming a button, holding a slider at max, or finishing early must not give good results. Quality-gate outcomes; require explanation checks (`C.ask` / `C.chain`) that are tied to what the student just did.
+- **Accurate science** for Year 7 (simplified, never wrong). Australian context and spelling.
+- **Performance**: must hold ~30 fps on a Chromebook at `E.q === 'low'` (pixel ratio 1, no shadows, glass falls back to transparent). Use instancing for particles/foliage, keep < ~150k triangles, avoid per-frame geometry allocation except small liquid rebuilds (`E.fill().set` caches unchanged layers).
+- **Readable at 1366×768**: the 3D view is ~16:10, notebook panel 300px on the right, info bar + controls underneath.
+
+## Files and API
+- Write **only** `js/levels/<id>.js` (plus optional helpers `js/levels/<id>-*.js`). Do **not** edit `engine.js`, `core.js`, `main.js`, `index.html`, `css/style.css`. If you need an engine feature, implement it inside your level file.
+- Export `default { async enter(ctx), exit(), key(k, down, event) }`. `exit` and `key` optional.
+- `ctx = { E, THREE, C, go, hud }`:
+  - `E` (engine.js): `E.root` (add everything here; disposed automatically on exit), `E.scene`, `E.camera`, `E.controls` (OrbitControls), `E.renderer`, `E.q` ('high'|'low'), `E.view(pos,target,{min,max,minPolar,maxPolar,minAz,maxAz,rotate,zoom,fov})`, `E.flyTo(pos,target,secs)`, `E.lights({sky,ground,hemi,sun:[x,y,z],sunI,sunColor,shadow,target,fill})`, `E.skyGradient(top,bottom,mid)`, `E.M` materials (`glass({tint,rough,thick})`, `liquid(hex,{clear})`, `metal(hex,rough)`, `plastic(hex)`, `matte(hex)`, `rubber()`, `wood({base,dark})`, `tex(w,h,drawFn(ctx2d,w,h),repeat)` → CanvasTexture), `E.vessel(profile,{thick,seg,mat,rim})` → `{group,mesh,inner,profile}`, `E.P.beaker/flask/basin/filterFunnel/sepFunnel/testTube` (profiles in metres), `E.fill(vessel)` → `{set([{h, mat}...])}` stacked liquid layers (h = top height in vessel-local y), `E.rAt(profile,y)`, `E.marks(vessel,{y1,y2,n,label,step})`, `E.grains(max, geometry, material)` → `{mesh,set(i,x,y,z,s,rx,ry,rz),color(i,hex),commit(),count}`, `E.label(html, target, {cls:'big|click|warn|good', off:[x,y,z], onClick})` → `{set,show,remove}`, `E.on('down'|'move'|'up', fn(ev))` with `ev.hit(objects)`, `ev.ray`, `ev.ndc`, `E.onPlane(ev,y)`, `E.onFrame(fn(dt,t))` (not called while a dialog is open), `E.down`.
+  - Glass: transmissive glass shows **opaque-pass** objects inside it. Use `E.M.liquid` (opaque) for liquids. Use saturated colours: liquids read paler through glass (e.g. clear water `0x4aa8dd`, muddy water `0x6b4f2a`, oil `0xd99a1a`).
+  - `C` (core.js): `C.info(html)` bottom instruction bar; `C.controls([{t,fn,cls:'go'},{t,hold:fn(bool)},{t,range:fn(v),min,max,step,v,u},{t,select:[...],fn}])` returns the list (each gets `.el`; ranges get `.set(v)`); `C.notebook(html)`, `C.nbLive(html)`; `C.toast(msg,'good'|'bad')`; `C.briefing(title,html,btnText,cb)`; `C.ask(q,opts,correctIndex,why,cb(ok))` (options shuffled); `C.chain([[q,opts(first is correct),why],...],cb(nCorrect))`; `C.later(fn,ms,cond)` (use instead of setTimeout: dies on level change, waits for dialogs); `C.setLog(levelId,[lines])` then `C.finish(levelId,stars,title,bodyHtml)` (stars 1-3; logs go into the student's copyable report, so write clear evidence lines: what they did, results with numbers, quiz scores); `C.fail(levelId,title,body)`; `C.sfx('good'|'bad'|'pop'|'click'|'clink'|'whoosh'|'win'|'star'|'thud')`; `C.noise(freqHz)` continuous flow/boil noise, call every frame (0 = off); `C.G` saved state; `C.rnd/clamp/pick/shuffle/esc`.
+  - `hud`: absolutely positioned DOM layer over the 3D view. Put HUD cards in it (`<div class="hudcard" style="left:12px;top:12px">`). Meters: `<div class="meter"><i style="width:40%"></i></div>`.
+  - `go('hub')` returns to the map.
+- Keyboard: provide keyboard alternatives where practical (`key(k, down)`); number keys, arrows, space.
+
+## Testing (do this repeatedly, it is how you see your work)
+- Server: `http://localhost:8770/` serves the game folder (already running; if not, start `python3 -m http.server 8770 --directory "<game folder>"` in the background).
+- Open a level directly: `http://localhost:8770/?level=<id>&test=1` (skips start screen). Add your own debug params (e.g. `&state=phase2`) to render later states for screenshots; read them from `location.search`.
+- Screenshot headless (WebGL via SwiftShader works):
+  `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --window-size=1400,900 --virtual-time-budget=7000 --hide-scrollbars --screenshot=<scratch>/x.png "http://localhost:8770/?level=<id>&test=1&q=high"`
+  Then view the PNG with the Read tool. Check both `q=high` and `q=low`. Iterate on composition, lighting, materials and readability until it looks like a polished commercial educational game.
+- Syntax: `node --check` does not understand bare `'three'` imports at runtime but will syntax-check: `node --check js/levels/<id>.js`.
+- Console errors: add `--enable-logging=stderr --v=0` to the Chrome command and grep the output for `Uncaught` / your own `console.error`.
+- Previous 2D version (for reusable quiz content and facts only, not for look): `git -C <game folder> show main:index.html`.
+
+## Shared narrative
+Gumtree Creek (fictional, NSW coast near Woonona, Dharawal Country) was polluted by a storm: litter, motor oil from a carpark, mud/sediment from a building site, iron/scrap from a scrapyard, and dissolved fertiliser (nutrients) from farms. The student is the council's new water scientist. Tone: warm, encouraging, concise. Never invent quotes from real people.

@@ -200,7 +200,7 @@ export function buildWorld(E, THREE) {
     const o = new THREE.Object3D(), c = new THREE.Color();
     for (let i = 0; i < n; i++) {
       let x, z; do { const a = R() * 6.28, r = 0.45 + R() ** 1.6 * 5; x = Math.cos(a) * r; z = Math.sin(a) * r; } while (Math.abs(x - 0.47) < 0.22 && Math.abs(z - 0.27) < 0.15);
-      const s = 0.004 + R() ** 3 * 0.03; o.position.set(x, terrainH(x, z) + s * 0.25, z); o.rotation.set(R() * 3, R() * 3, R() * 3); o.scale.set(s * (1 + R() * 0.5), s * 0.6, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+      const s = 0.003 + R() ** 3 * 0.011; o.position.set(x, terrainH(x, z) + s * 0.25, z); o.rotation.set(R() * 3, R() * 3, R() * 3); o.scale.set(s * (1 + R() * 0.5), s * 0.6, s); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
       m.setColorAt(i, c.set(R() < 0.18 ? 0xcfc0ae : R() < 0.5 ? 0x5a2c1c : 0x7a3d25));
     }
     m.castShadow = HQ; m.receiveShadow = true; root.add(m);

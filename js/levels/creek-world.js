@@ -166,7 +166,7 @@ export function buildWorld(E, THREE) {
     }
     g.putImageData(id, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
   })();
-  const waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.07, metalness: 0.05, normalMap: ripple, normalScale: new THREE.Vector2(0.32, 0.32), envMap: W.env, envMapIntensity: 1.25, depthWrite: false });
+  const waterMat = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.07, metalness: 0.05, normalMap: ripple, normalScale: new THREE.Vector2(0.32, 0.32), envMap: W.env, envMapIntensity: 1.25, depthWrite: false, side: THREE.DoubleSide });
   const NS = hq ? 320 : 200, NA = 8;
   const wgeo = new THREE.BufferGeometry();
   const wpos = new Float32Array((NS + 1) * (NA + 1) * 3), wcol = new Float32Array((NS + 1) * (NA + 1) * 4), wuv = new Float32Array((NS + 1) * (NA + 1) * 2), widx = [];
@@ -293,6 +293,17 @@ export function buildWorld(E, THREE) {
     trunkIM.setColorAt(i, col.set('#d9d0bf').lerp(new THREE.Color('#9b9284'), rr() * 0.6)); leafIM.setColorAt(i, col.setRGB(0.85 + rr() * 0.3, 0.85 + rr() * 0.25, 0.8 + rr() * 0.3));
   });
   [trunkIM, leafIM].forEach(m => { m.castShadow = hq; m.receiveShadow = true; G.add(m); });
+  // hide trees that block the camera's view of a target (sampling site / source)
+  const treeMats = trees.map((_, i) => { const m = new THREE.Matrix4(); trunkIM.getMatrixAt(i, m); return m; }), zeroM = new THREE.Matrix4().makeScale(0, 0, 0);
+  W.clearView = (pos, target) => {
+    const ax = pos[0], az = pos[2], bx = target[0], bz = target[2], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1;
+    trees.forEach(([x, , z], i) => {
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2)), px = ax + dx * t, pz = az + dz * t;
+      const near = Math.hypot(x - bx, z - bz) < 16 || Math.hypot(x - px, z - pz) < 9;
+      const m = near ? zeroM : treeMats[i]; trunkIM.setMatrixAt(i, m); leafIM.setMatrixAt(i, m);
+    });
+    trunkIM.instanceMatrix.needsUpdate = true; leafIM.instanceMatrix.needsUpdate = true;
+  };
 
   // riparian planting (grows during recovery): young trees beside the farm & building site
   const young = [];

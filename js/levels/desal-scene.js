@@ -387,7 +387,7 @@ export function buildScene(E, THREE) {
 
   // product from RO trains to post-treatment
   pipe('product', [[RX + VL / 2 + 0.02, LAND + 0.03, -0.1], [0.72, LAND + 0.03, -0.1], [0.72, LAND + 0.03, -0.22], [0.77, LAND + 0.03, -0.22]], 0.01, gT, 0.04);
-  for (let tr = 0; tr < 4; tr++) pipe('product', [[RX + VL / 2 + 0.02, LAND + 0.03, -0.07 + tr * 0.105 - 0.03], [RX + VL / 2 + 0.02, LAND + 0.03, -0.1]], 0.006, gR, 0.01).visible = tr > 0;
+  for (let tr = 1; tr < 4; tr++) pipe('product', [[RX + VL / 2 + 0.02, LAND + 0.03, -0.07 + tr * 0.105 - 0.03], [RX + VL / 2 + 0.02, LAND + 0.03, -0.1]], 0.006, gR, 0.01);
   // HP feed into trains
   pipe('hp', [[0.435, LAND + 0.04, -0.18], [0.36, LAND + 0.01, -0.18], [RX - VL / 2 - 0.02, LAND + 0.01, -0.18], [RX - VL / 2 - 0.02, LAND + 0.01, 0.35]], 0.01, gP, 0.04);
   // brine: trains -> ERD -> outfall

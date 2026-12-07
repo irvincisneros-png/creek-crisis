@@ -34,7 +34,7 @@ const ctx = { E, THREE, C, go, hud: $('#hud'), get gen() { return NAV.gen; } };
 
 /* ---------- header ---------- */
 const qb = $('#qual'), qUI = () => qb.textContent = 'Graphics: ' + (E.q === 'high' ? 'High' : 'Fast');
-qUI(); qb.onclick = () => { G.quality = E.q === 'high' ? 'low' : 'high'; save(); E.setQuality(G.quality); qUI(); if (!modalOn()) go(curKey); };
+qUI(); qb.onclick = () => { G.quality = E.q === 'high' ? 'low' : 'high'; save(); E.setQuality(G.quality); qUI(); toast('Graphics: ' + (G.quality === 'high' ? 'High' : 'Fast') + '. Takes full effect next time you open a level.'); };
 const sb = $('#snd'), sUI = () => sb.textContent = G.mute ? 'Sound off' : 'Sound on';
 sUI(); sb.onclick = () => { G.mute = !G.mute; save(); sUI(); if (!G.mute) { ac(); sfx('click'); } };
 $('#mapb').onclick = () => { if (!modalOn()) go('hub'); };
@@ -57,7 +57,8 @@ function startScreen() {
   const i = d.querySelector('#nm'); i.value = G.name || '';
   const s = () => {
     const nn = i.value.trim();
-    if (G.name && nn && nn.toLowerCase() !== G.name.toLowerCase() && Object.keys(G.stars).length) { C.resetPlayer(nn); toast('New player: fresh game for ' + nn + '.'); }
+    if (!nn) { toast('Type your name first.', 'bad'); i.focus(); return; }
+    if (Object.keys(G.stars).length && (!G.name || nn.toLowerCase() !== G.name.toLowerCase())) { C.resetPlayer(nn); toast('New player: fresh game for ' + nn + '.'); }
     G.name = nn; save(); hud(); try { ac(); } catch (e) {} go('hub');
   };
   d.querySelector('#st').onclick = s; i.onkeydown = e => { if (e.key === 'Enter') s(); };

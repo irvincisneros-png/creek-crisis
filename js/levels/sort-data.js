@@ -160,6 +160,6 @@ function colourWord(e) { return { H: 'white', C: 'dark grey', N: 'blue', O: 'red
 // targeted tip: TIP[actual][chosen]
 export const TIP = [
   [null, 'Joined atoms only make a compound if they are DIFFERENT elements. These are all the same colour.', 'Every particle here is identical, so there is only one substance. A mixture needs two or more kinds of particle.'],
-  ['Look inside one particle: there are two or more colours of atom joined. One kind of atom only = element.', null, 'Every particle is the same. The different atoms are joined INSIDE each particle, which makes a compound, not a mixture.'],
+  ['Look inside one particle: there are two or more colours of atom joined. One kind of atom only = element.', null, 'Only one substance is here. Its different elements are chemically joined in a fixed ratio (as molecules, or as a repeating lattice of ions like salt), which makes a compound, not a mixture.'],
   ['There is more than one kind of particle. Even a mix of two elements is a mixture.', 'The different particles are separate, not joined together in one particle. Separate kinds of particle = mixture.', null]
 ];

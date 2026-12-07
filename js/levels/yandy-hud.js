@@ -53,7 +53,7 @@ export function drawCutaway(g, w, h, S, st, o) {
   // background panel
   const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#173f49'); bg.addColorStop(1, '#0d2a31'); g.fillStyle = bg; rr(g, 0, 0, w, h, 12); g.fill();
   txt(g, 'CUTAWAY: side view through the layers', 12, 17, { col: '#ffc27a', font: '800 12px "Baloo 2", Nunito' });
-  txt(g, 'BACK', padL - 4, bot + 22, { col: '#a3c6c4', font: '800 10px Nunito' }); txt(g, 'FRONT LIP', w - padR + 4, bot + 22, { align: 'right', col: '#a3c6c4', font: '800 10px Nunito' });
+  txt(g, 'BACK', padL - 4, top + 14, { col: '#a3c6c4', font: '800 10px Nunito' }); txt(g, 'FRONT LIP', w - padR + 4, top + 14, { align: 'right', col: '#a3c6c4', font: '800 10px Nunito' });
   // wood
   g.beginPath(); for (let i = 0; i <= 60; i++) { const x = -a * 0.98 + i / 60 * a * 1.96; const px = X(x), py = Yd(x); i ? g.lineTo(px, py) : g.moveTo(px, py); }
   for (let i = 60; i >= 0; i--) { const x = -a * 0.98 + i / 60 * a * 1.96; g.lineTo(X(x), Yd(x) + 9 + (1 - (x / a) ** 2) * 2); }
@@ -91,9 +91,9 @@ export function drawCutaway(g, w, h, S, st, o) {
     g.globalAlpha = 0.4 + 0.6 * alpha;
     const sx = X(st.fineX), seedx = X(st.seedX), baseS = Yd(st.fineX);
     arrow(g, sx - 34, baseS - 46 + k * 10, sx - 34, baseS - 22 + k * 10, '#ff9a5a');
-    txt(g, 'sand slips down through gaps', Math.max(80, sx - 30), baseS - 52, { align: 'center', col: '#ffb07a', font: '800 10.5px Nunito', halo: '#0d2a31' });
+    const seedLx = Math.min(w - 70, seedx + 30); txt(g, 'sand slips down through gaps', Math.max(80, Math.min(sx - 30, seedLx - 150)), baseS - 52, { align: 'center', col: '#ffb07a', font: '800 10.5px Nunito', halo: '#0d2a31' });
     arrow(g, seedx + 26, Yd(st.seedX) - 6 - k * 10, seedx + 26, Yd(st.seedX) - 30 - k * 10, '#ffe2b8');
-    txt(g, 'seeds rise to the top', Math.min(w - 70, seedx + 30), Yd(st.seedX) - 46, { align: 'center', col: '#ffe2b8', font: '800 10.5px Nunito', halo: '#0d2a31' });
+    txt(g, 'seeds rise to the top', seedLx, Yd(st.seedX) - 38, { align: 'center', col: '#ffe2b8', font: '800 10.5px Nunito', halo: '#0d2a31' });
     if (o.good > 0.55) {
       const yb = bot + 4; arrow(g, X(0.05) + 40 * (1 - k), yb, X(-0.05) + 40 * (1 - k) - 34, yb, '#e0723a', 2, 6);
       txt(g, 'bottom layer → back', X(-0.1) - 10, yb + 3, { align: 'right', col: '#e0723a', font: '700 9.5px Nunito' });

@@ -173,6 +173,7 @@ export function simulate(plan) {
       else if (v.silt + v.iron > 30) { m = 'The muddy water foamed and "bumped" violently as it boiled. Mud splashed over into the condenser, so the collected water is still cloudy. Remove the insoluble solids before you distil.'; v.silt = 8; v.iron = 0; v.salt = 2; v.oil = 0; v.vol -= 160; ok = false; fx = 'bump'; }
       else { m = 'The water boiled, the steam cooled in the condenser and dripped into a clean flask as pure water. The salt stayed behind in the hot flask.'; v.silt = 0; v.iron = 0; v.salt = 0; v.oil = 0; v.vol -= 120; }
     }
+    else if (k === 'evap' && (v.oil > 15 || v.litter)) { m = 'UNSAFE: heating untreated water with ' + (v.oil > 15 ? 'oil' : 'paper scraps') + ' in it is a fire risk, whatever the heating method. Trial stopped. Remove oil and solids before heating.'; unsafe = true; ok = false; stop = true; fx = 'fire'; }
     else if (k === 'evap') { m = 'All the water evaporated away! White salt crystals are left in the basin, but there is no water left to return to the creek.'; v.salt = 0; v.silt = 0; v.oil = 0; v.vol = 0; lost = true; ok = false; stop = true; }
     else if (k === 'chrom') { m = 'Chromatography only separates tiny drops of dissolved dyes on paper. It can\'t treat a litre of water. Wasted step.'; ok = false; }
     steps.push({ k, m, ok, fx, before, after: { ...v } });

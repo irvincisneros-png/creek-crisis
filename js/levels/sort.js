@@ -13,7 +13,7 @@ export default {
 
 const GOAL = 15, LIVES = 3, R = 0.72; // bubble radius
 const JX = [-2.35, 0, 2.35], BASE_Y = -2.15, MISS_Y = -0.15, SPAWN_Y = 4.3;
-const HOVER = [0, 1.0, 1.0], EXPL = [0, 0.95, 1.6];
+const HOVER = [0, 1.0, 1.0], EXPL = [0, 0.7, 1.5];
 
 function build({ E, THREE, C, hud }) {
   const HQ = E.q === 'high', V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -55,7 +55,7 @@ function build({ E, THREE, C, hud }) {
   E.renderer.toneMappingExposure = 1.08;
   E.skyGradient('#1a1452', '#020b12', '#0a3442');
   E.scene.fog = new THREE.Fog(0x061a26, 13, 30);
-  E.view([0, 0.55, 10], [0, 0.42, 0], { rotate: false, zoom: false, fov: 36 });
+  E.view([0, 0.3, 10], [0, 0.2, 0], { rotate: false, zoom: false, fov: 36 });
   E.controls.enabled = false;
   E.lights({ sky: 0x8fe0ff, ground: 0x241850, hemi: 0.75, sun: [3, 7, 8], sunI: 2.1, sunColor: 0xfff1de, shadow: 5, target: [0, -1.5, 0], fillColor: 0x8c7dff, fillI: 0.9 });
   const rim = new THREE.DirectionalLight(0x7fe6ff, 1.6); rim.position.set(-2, 4, -6); E.root.add(rim);
@@ -198,12 +198,12 @@ function build({ E, THREE, C, hud }) {
       float a = (0.04 + rim * 0.9 * uRim) * uA; gl_FragColor = vec4(c, a); }`;
   const tq = new THREE.Quaternion(), tm = new THREE.Matrix4(), ts = V3(), Y = V3(0, 1, 0), tc = new THREE.Color();
 
-  function scatter(list) {
-    const out = [], rmax = R - 0.1;
+  function scatter(list, k = 1) {
+    const out = [], rmax = (R - 0.1) / k;
     // big particles first
     const order = list.map((m, i) => ({ m, i })).sort((a, b) => MOL[b.m].rad - MOL[a.m].rad);
     for (const { m } of order) {
-      const r = MOL[m].rad; let best = null, bestD = -1;
+      const r = MOL[m].rad; let best = V3(), bestD = -Infinity;
       for (let t = 0; t < 120; t++) {
         const p = V3(C.rnd(-1, 1), C.rnd(-1, 1), C.rnd(-1, 1)); if (p.length() > 1) { t--; continue; }
         p.multiplyScalar(Math.max(0, rmax - r));
@@ -225,8 +225,10 @@ function build({ E, THREE, C, hud }) {
 
   const samples = new Set();
   function makeSample(sub) {
-    const parts = sub.lat ? lattice(sub) : scatter(sub.mol);
-    const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+    // big molecules (glucose) are drawn at a smaller scale so several fit in the bubble
+    const ks = sub.lat ? 1 : Math.min(1, 0.36 / Math.max(...sub.mol.map(m => MOL[m].rad)));
+    const parts = sub.lat ? lattice(sub) : scatter(sub.mol, ks);
+    const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(ks); g.add(inner);
     const atoms = [], bonds = [], anchors = [];
     for (const pt of parts) {
       const M = MOL[pt.m];
@@ -377,6 +379,7 @@ function build({ E, THREE, C, hud }) {
   const maxLive = () => (st.correct < 4 ? 1 : st.correct < 10 ? 2 : 3);
   const interval = () => Math.max(2.4, 7 - st.correct * 0.32);
   function nextSub() {
+    const force = new URLSearchParams(location.search).get('sub'); if (force && byId(force)) return byId(force); // debug: always spawn one substance
     if (!st.deck.length) { for (let b = 0; b < 3; b++) st.deck.push(...C.shuffle([0, 1, 2])); }
     const cat = st.deck.shift();
     const pool = SUBS.filter(s => s.cat === cat && !st.recent.includes(s.id));
@@ -396,6 +399,7 @@ function build({ E, THREE, C, hud }) {
   const legend = ['H', 'C', 'N', 'O', 'Na', 'Cl', 'Ar', 'Ne', 'Cu', 'Fe', 'Au', 'Zn'].map(e => `<span><i style="background:${EL[e][4]}"></i>${e} ${EL[e][3]}</span>`).join('') + `<span><i style="background:#8a5a34;border-radius:3px"></i>clay grain</span>`;
   C.notebook(`<h3>Particle Lab</h3>
   <p><span class="tag">4.4.2</span> Everything is made of particles. Under the particle microscope you can tell <b>pure</b> from <b>impure</b> matter.</p>
+  <div class="live"></div>
   <div class="pl-defs">
   <h4>Pure substances: one substance only</h4>
   <p><span class="pl-c0">Element</span>: only <b>one kind of atom</b>. The atoms can be single (argon, Ar) or joined (oxygen, O₂). Metals like copper are elements too.</p>
@@ -405,7 +409,6 @@ function build({ E, THREE, C, hud }) {
   <h4>Decide in 3 steps</h4>
   <ol class="pl-steps"><li>Is there more than one <b>substance</b>? If yes → <span class="pl-c2">mixture</span>.</li><li>For one substance, inspect a molecule or a repeating crystal pattern. Count the kinds of atom.</li><li>One kind → <span class="pl-c0">element</span>. Two or more joined → <span class="pl-c1">compound</span>.</li></ol>
   <h4>Atom colour key</h4><div class="pl-leg">${legend}</div>
-  <div class="live"></div>
   <p class="src">Models are simplified: real samples contain billions of particles, and particles are much closer together in liquids and solids.</p>`);
   function updLive() {
     if (st.phase === 'intro' && st.introHtml) return C.nbLive(st.introHtml);
@@ -516,6 +519,7 @@ function build({ E, THREE, C, hud }) {
     shake = 0.35; updHud();
   }
   function explain(S, chosen) {
+    hc.style.transition = 'opacity .4s'; hc.style.opacity = '0.2';
     st.hold = true; S.state = 'expl'; st.sel = null; const i = live.indexOf(S); if (i >= 0) live.splice(i, 1);
     loseLife(S, chosen);
     const p0 = S.g.position.clone(), s0 = S.g.scale.x, q0 = S.inner.quaternion.clone(), q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0.5, 0));
@@ -538,6 +542,7 @@ function build({ E, THREE, C, hud }) {
   function endExplain() {
     if (!st.expl || !st.expl.ready) return; const S = st.expl.S; st.expl = null;
     clearCallouts(); C.controls([]);
+    hc.style.opacity = '';
     const j = S.sub.cat, p0 = S.g.position.clone(), p2 = jarMouth(j), s0 = S.g.scale.x;
     S.state = 'fly'; C.sfx('whoosh');
     tween(0.6, k => { S.g.position.lerpVectors(p0, p2, k); S.g.scale.setScalar(s0 + (0.55 - s0) * k); }, () => {
@@ -631,8 +636,9 @@ function build({ E, THREE, C, hud }) {
   /* ---------- frame loop ---------- */
   let shake = 0;
   const camBase = E.camera.position.clone();
+  const TS = +(new URLSearchParams(location.search).get('ts') || 1); // debug time-scale for slow headless renders
   E.onFrame((dt, t) => {
-    st.T += dt;
+    dt *= TS; st.T += dt;
     // background life
     for (const b of bokeh) { for (let i = 0; i < b.n; i++) { b.pos[i * 3 + 1] += b.seed[i * 2 + 1] * dt; b.pos[i * 3] += Math.sin(t * 0.3 + b.seed[i * 2]) * 0.02 * dt; if (b.pos[i * 3 + 1] > 6.5) b.pos[i * 3 + 1] = -4; } b.pts.geometry.attributes.position.needsUpdate = true; }
     shafts.forEach(m => { m.material.opacity = 0.05 + 0.03 * Math.sin(t * 0.4 + m.userData.ph); m.rotation.z += Math.sin(t * 0.2 + m.userData.ph) * 0.0005; });
@@ -698,7 +704,33 @@ function build({ E, THREE, C, hud }) {
 
   /* ---------- start ---------- */
   updHud(); updLive();
-  {
+  // debug / test hook: ?level=sort&test=1&state=intro|play|expl|win|lose
+  const DBG = new URLSearchParams(location.search).get('state');
+  if (/[?&]test=1/.test(location.search)) window.__sort = { st, target, live, makeSample, killSample, SUBS }; // test hook for automated play-throughs
+  const whenTarget = fn => { const S = target(); if (S && S.g.position.y < 2.6) fn(S); else C.later(() => whenTarget(fn), 300); };
+  if (DBG === 'play' || DBG === 'expl') {
+    st.intro = 3; startPlay(true);
+    if (DBG === 'expl') whenTarget(S => sendTo(S, (S.sub.cat + 1) % 3));
+  } else if (DBG === 'win') {
+    st.intro = 3; startPlay(true); st.correct = GOAL - 1; st.streak = 6; st.best = 6; st.score = 2100; st.lives = 2; st.miss = [0, 0, 1]; st.wrong = ['Seawater put in compound (it is a mixture)'];
+    updHud(); updLive();
+    whenTarget(S => sendTo(S, S.sub.cat));
+  } else if (DBG === 'lose') {
+    st.intro = 3; startPlay(true); st.correct = 5; st.lives = 1; updHud(); updLive();
+    whenTarget(S => sendTo(S, (S.sub.cat + 1) % 3));
+    const tryEnd = () => { if (st.expl && st.expl.ready) endExplain(); else C.later(tryEnd, 300); }; C.later(tryEnd, 1500);
+  }
+  if (DBG && /[?&]auto=1/.test(location.search)) { // auto-answer dialogs so headless tests reach the finish screen
+    const iv = setInterval(() => {
+      if (!document.body.contains(cv)) return clearInterval(iv);
+      const d = document.querySelector('#modal.on .dlg'); if (!d || d.querySelector('.stars')) return;
+      const r = d.querySelector('.c1[data-i="0"]:not([disabled])'); if (r) return r.click();
+      const n = d.querySelector('.nx .btn.go'); if (n && !d.querySelector('#again')) n.click();
+    }, 400);
+  }
+  if (DBG === 'play' || DBG === 'expl' || DBG === 'win' || DBG === 'lose') {} else if (DBG === 'intro') {
+    st.phase = 'intro'; nextIntro();
+  } else {
     C.info('Read the briefing to begin.');
     C.briefing('Particle Lab', `<p>Welcome to the council lab's <b>particle microscope</b>. Before we clean up Gumtree Creek, you need to know what you're dealing with: is a sample a <b>pure substance</b> or an <b>impure</b> mixture?</p>
       <p>Each sample appears as its <b>particles</b> (atoms are colour-coded: see the key in your notebook). Sort each one into the right vessel: <b>Element</b>, <b>Compound</b> or <b>Mixture</b>.</p>
@@ -708,6 +740,6 @@ function build({ E, THREE, C, hud }) {
 
   return {
     key,
-    exit() { clearCallouts(); css.remove(); cv.style.cursor = ''; E.controls.enabled = true; E.camera.position.copy(camBase); }
+    exit() { if (window.__sort && window.__sort.st === st) delete window.__sort; clearCallouts(); css.remove(); cv.style.cursor = ''; E.controls.enabled = true; E.camera.position.copy(camBase); }
   };
 }

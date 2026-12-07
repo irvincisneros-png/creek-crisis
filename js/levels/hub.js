@@ -36,13 +36,14 @@ const LV = [
   { k: 'creek', learn: 'Use everything you have learned to model the polluted creek and plan the <b>clean-up</b>.' }
 ];
 
+const LOFF = [[0, 0, 0], [0.9, 0.2, 0], [-1.1, 0, 0], [0, 0, 0], [0, 0, 0]]; // nudge labels apart (world units)
 let S = null; // per-visit state
 
 export default {
   async enter(ctx) {
     const { E, C, go, hud } = ctx;
     const prm = new URLSearchParams(location.search);
-    const clean = !!C.G.stars.creek;
+    const clean = (!!C.G.stars.creek && C.G.creekClean !== false) || prm.get('state') === 'clean';
     const hq = E.q === 'high';
     const U = { t: { value: 0 } };
     const K = makeKit(E, U);
@@ -358,9 +359,9 @@ export default {
       hit.position.y = (built.top + 0.4) / 2 - 0.2; hit.userData.i = i; lift.add(hit);
       const anchor = new THREE.Object3D(); anchor.position.y = built.top + 0.15; lift.add(anchor);
       const L = C.LEVELS[i], st = C.G.stars[L.k] || 0;
-      const label = E.label(labelHtml(i, L, st), anchor, { cls: 'big click', onClick: () => open(i) });
+      const label = E.label(labelHtml(i, L, st), anchor, { cls: 'big click', off: LOFF[i], onClick: () => open(i) });
       label.el.addEventListener('mouseenter', () => S.lblHover = i); label.el.addEventListener('mouseleave', () => { if (S.lblHover === i) S.lblHover = -1; });
-      label.el.classList.add('map-pin'); label.el.setAttribute('aria-label', L.n); label.el.title = L.n; label.el.style.textAlign = 'center'; label.el.style.lineHeight = '1.15';
+      label.el.classList.add('map-pin'); label.el.setAttribute('aria-label', `${i + 1} ${L.n}, ${L.dp}, ${st} of 3 stars`); label.el.style.textAlign = 'center'; label.el.style.lineHeight = '1.15'; label.el.style.padding = '4px 10px 3px'; label.el.style.transform = 'translate(-50%,-100%)';
       S.lms.push({ i, k: L.k, lift, base: pad.h, mats, hit, anchor, label, top: built.top, kk: 0, x: s.x, z: s.z });
     });
     S.hits = S.lms.map(l => l.hit);
@@ -414,7 +415,7 @@ export default {
         l.kk += (tgt - l.kk) * Math.min(1, dt * 10); if (Math.abs(l.kk - tgt) < 0.003) l.kk = tgt;
         l.lift.position.y = l.base + l.kk * 0.14;
         for (const m of l.mats) { cE.copy(m.userData.e0).multiplyScalar(m.userData.i0); m.emissive.copy(cE).lerp(hl, l.kk * 0.32); m.emissiveIntensity = 1; }
-        l.label.el.style.transform = `translate(-50%,-50%) scale(${1 + l.kk * 0.08})`;
+        l.label.el.style.transform = `translate(-50%,-100%) scale(${1 + l.kk * 0.08})`; l.label.el.style.transformOrigin = '50% 100%'; l.label.el.style.zIndex = l.kk > 0.01 ? 5 : '';
       }
       if (S.beacon) S.beacon(dt, t);
       // slow idle drift of the camera
@@ -442,7 +443,9 @@ export default {
 
 /* ---------- helpers ---------- */
 function labelHtml(i, L, st) {
-  return `<span aria-label="${L.n}, ${st} of 3 stars" title="${L.n}">${i + 1}</span>`;
+  const stars = [0, 1, 2].map(k => `<i style="font-style:normal;color:${k < st ? '#ffc93c' : '#ffffff45'}">\u2605</i>`).join('');
+  return `<span style="display:block;font:800 14px 'Baloo 2',sans-serif;line-height:1.1"><span style="display:inline-block;min-width:17px;height:17px;line-height:17px;border-radius:9px;background:#ff8a2a;color:#2a1300;font-size:11px;margin-right:5px;vertical-align:1px">${i + 1}</span>${L.n} <span style="font-size:12px;letter-spacing:1px;margin-left:3px" aria-label="${st} of 3 stars">${stars}</span></span>`
+    + `<span style="display:block;font:600 10.5px Nunito,sans-serif;opacity:.82;margin-top:1px">${L.dp}</span>`;
 }
 function notebookHtml(C, clean, tot, done) {
   const rows = C.LEVELS.map((l, i) => { const st = C.G.stars[l.k] || 0; return `<p><button class="map-stop" data-location="${i}"><span class="tag">${i + 1}</span>${l.n}</button> ${st ? `<span style="color:#d99a00">${'★'.repeat(st)}${'☆'.repeat(3 - st)}</span>` : '<span class="src">not visited</span>'}<br><span style="font-size:13.5px">${LV[i].learn}</span> <span class="src">${l.dp.replace(/^.*\(/, '(')}</span></p>`; }).join('');

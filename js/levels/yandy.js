@@ -1,11 +1,13 @@
 // The game controls move the dish. Collection, losses and feedback all read the same grains.
 import { buildWorld, makeDish } from './yandy-world.js';
 import { DISH, createSim, surfY, IN, FLY, GOT } from './yandy-sim.js';
-import { drawCutaway } from './yandy-hud.js';
+import { drawCutaway, drawSoak, drawLeach, drawNgunnhu } from './yandy-hud.js';
 
 const pct = n => Math.round(n * 100);
-const sources = '<p class="src"><a target="_blank" rel="noopener" href="https://www.abc.net.au/news/deeptime/about/michael-woodley/yindjibarndi-yandying/">Michael Woodley · Yindjibarndi yandying</a><br><a target="_blank" rel="noopener" href="https://www.australiancurriculum.edu.au/support-resources/background-information/science_teacher_background_information_AC9S7U06_E6/">Australian Curriculum · seed processing</a></p>';
-const closeView = [[.06,.53,.78],[.015,.07,-.015]];
+const sources = '<p class="src"><b>Sources</b><br>CSIRO Indigenous STEM Education Project · <i>Traditional separation techniques</i> teacher guide<br>Archae-aus · <i>Yandi dish</i> fact sheet<br><a target="_blank" rel="noopener" href="https://www.australiancurriculum.edu.au/">Australian Curriculum</a> · Science v9, AC9S7U06 elaboration E6 background information</p>';
+const respect = '<p><b>Respecting knowledge.</b> "Yandy" is described in these sources as a Yindjibarndi word (Pilbara, WA). Aboriginal women across arid Australia have processed seeds in similar ways for thousands of years; Warlpiri and Anmatyerr seed songs, for example, carry this knowledge, and Anangu (Pitjantjatjara and Yankunytjatjara) people of Central Australia prepare mulga seeds as food (Parks Australia, Uluru-Kata Tjuta). This game uses a simplified particle model of the physics only. Ask your school\'s Aboriginal Education Officer before using or sharing cultural material. Woonona High School stands on Dharawal Country.</p>';
+const strike = '<h3>Story card · Pilbara, 1946</h3><p>In the 1946 Pilbara strike, Aboriginal pastoral workers walked off stations. To support themselves, people used yandi dishes to separate tin and other minerals from crushed rock and sand. Dense mineral grains sink and gather apart from lighter rock, the same size and density sorting you just used on seeds.</p>';
+const closeView = [[.05,.37,.8],[.015,.09,-.05]];
 const sum = counts => Object.values(counts).reduce((a,b) => a + b, 0);
 
 let keyAction;
@@ -38,7 +40,8 @@ export default {
     }
     const v = new THREE.Vector3();
     let S, stage, frequency, tilt, lastBeat, lastDirection, manualFreq, clock, tossAt, moving, status, panelTime, roastTime=0;
-    let simStart=100;
+    let simStart=100, early=0, phase='yandy', techI=0, techT=0;
+    const dbg=new URLSearchParams(location.search).get('state');
     const evidence = [];
     const hudCanvas = document.createElement('canvas');
     hudCanvas.width=460; hudCanvas.height=164;
@@ -46,6 +49,12 @@ export default {
     hudCanvas.style.cssText='position:absolute;bottom:10px;left:10px;width:min(46%,460px);height:auto;pointer-events:none;border-radius:12px';
     hud.append(hudCanvas);
     const g = hudCanvas.getContext('2d');
+    const techCanvas = document.createElement('canvas');
+    techCanvas.width=560; techCanvas.height=320;
+    techCanvas.setAttribute('aria-label','Animated diagram of the separation technique described in the notebook');
+    techCanvas.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78%,620px);height:auto;pointer-events:none;border-radius:14px;box-shadow:0 10px 40px #0008;display:none;border:3px solid #f4d7a0';
+    hud.append(techCanvas);
+    const tg = techCanvas.getContext('2d');
     let buttons;
 
     function input() {
@@ -91,7 +100,7 @@ export default {
     }
     function scoop(){
       if(!moving || clock-tossAt<1.05)return;
-      const c=S.scoop(); C.sfx('pop');
+      const strat=S.stats().strat; const c=S.scoop(); C.sfx('pop'); if(sum(c)&&strat<.45)early++;
       status=sum(c)?'Scooped '+c.seed+' seeds and '+(sum(c)-c.seed)+' other pieces. '+(c.seed/sum(c)<.85?'Rock longer and toss loose flakes before scooping again.':'Check how many seeds you have recovered.'):'The front lip is empty. Rock and tilt the dish to move seeds forward.';
       readings();
     }
@@ -99,31 +108,68 @@ export default {
       if(!moving || S.got.seed<Math.ceil(simStart*.6) || pct(seedPurity())<85)return;
       moving=false;
       const purity=pct(seedPurity()),yieldPct=pct(S.got.seed/simStart);
-      evidence.push({seeds:S.got.seed,purity,yieldPct});
+      const spilt=S.spilled.seed+S.blown.seed;
+      evidence.push({seeds:S.got.seed,purity,yieldPct,spilt,early});
       if(stage===1){
         C.controls([]);hudCanvas.style.display='none'; roastTime=1.8;
-        C.info('<b>Between separations</b> · The recovered seeds are baked in hot sand and ash.');
-        C.notebook('<h3>A second mixture</h3><p>The pods have been removed. Baking the seeds in sand and ash introduces new particles that must be separated before grinding.</p>'+sources);
+        C.info('<b>Between separations</b> · The clean seeds are roasted in hot sand and ash beside the fire.');
+        C.notebook('<h3>A second mixture</h3><p>The pod fragments are gone. Mulga seeds are then <b>roasted in hot sand and ash</b>, which cooks them evenly (sand spreads the heat). But now the seeds are mixed with sand and ash, so they must be yandied again before grinding.</p><p><b>Predict:</b> sand grains are small and dense; ash flakes are small and very light. Where will each go when you shake and toss?</p>'+sources);
         const p=world.firePos;E.flyTo([p.x+.48,p.y+.42,p.z+.6],[p.x,p.y+.08,p.z],.9);
-      }else{
-        C.chain([
-          ['Why did grit collect lower in your dish?',['Shaking opened gaps that the smaller grains could pass through.','Grit dissolved in the seeds.','Air pushed grit up to the lip.'],'Grain size and density affect the way the mixture forms layers.'],
-          ['Why did the mixture need a second separation?',['Baking mixed the seeds with sand and ash.','Rocking changed the seeds into ash.','The pod fragments melted into the seeds.'],'The first pass removed pod fragments. The second removed particles from baking.'],
-          ['Which change would improve a scoop containing many pod fragments?',['Toss the mixture so air carries light fragments away.','Shake as fast as possible to scatter the whole mixture.','Hold the yandy still and scoop the same material.'],'The broad, light flakes are carried farther by moving air than compact seeds.']
-        ],correct=>{
-          const lines=evidence.map((r,i)=>'Pass '+(i+1)+': '+r.seeds+' seeds recovered, '+r.purity+'% sample purity, '+r.yieldPct+'% yield.');
-          C.setLog('yandy',[...lines,correct+'/3 explanations correct. Investigated Yindjibarndi yandying and a documented Yankunytjatjara use of mulga seeds.']);
-          const best=evidence.every(r=>r.yieldPct>=80 && r.purity>=90);
-          C.finish('yandy',best && correct===3?3:correct>=2?2:1,'Seed separation complete',lines.join('<br>')+'<br>'+correct+'/3 explanations correct.');
-        });
+      }else techniques();
+    }
+    const techs=[
+      {name:'Soaks: filtering through sand',draw:drawSoak,html:'<h3>Soaks</h3><p>In dry country, people dig a <b>soak</b> in a sandy creek bed down to where water is held in the sand. Water seeps in through the gaps between sand grains, while larger mud and debris particles are held back.</p><p><b>Separation:</b> filtration. Particle <b>size</b> decides what passes.</p><p class="warn"><b>Careful:</b> filtration makes water <b>clearer</b>, not automatically <b>safe</b>. Dissolved substances and microbes are small enough to pass through.</p>'},
+      {name:'Leaching toxic seeds',draw:drawLeach,html:'<h3>Leaching</h3><p>Some seeds, such as black bean (<i>Castanospermum australe</i>) in rainforest country, contain toxins. Aboriginal people developed processes such as roasting, slicing and soaking the pieces in running water for days. The toxins <b>dissolve</b> in the water and are carried away.</p><p><b>Separation:</b> dissolving (leaching). Property used: <b>solubility</b>.</p><p class="warn"><b>Never try this.</b> Getting it slightly wrong leaves poison in the food. This is expert knowledge refined over generations.</p>'},
+      {name:"Baiame's Ngunnhu fish traps",draw:drawNgunnhu,html:"<h3>Baiame's Ngunnhu</h3><p>At Brewarrina on the Barwon River (Ngemba Country, NSW), Baiame's Ngunnhu is a large network of stone walls and pens, among the oldest known human-built structures. Water flows through the gaps between stones, but fish are guided into the pens and held there.</p><p><b>Like sieving:</b> the walls let the small water particles pass while holding back the much larger fish. Separation by <b>size</b>.</p>"}
+    ];
+    let techBtns;
+    function techniques(){
+      phase='tech';techI=0;moving=false;
+      hudCanvas.style.display='none';techCanvas.style.display='block';
+      E.view(...closeView,{rotate:false,zoom:false});
+      showTech();
+    }
+    function showTech(){
+      const k=techs[techI];
+      C.info('<b>Other separation techniques</b> · '+(techI+1)+' / '+techs.length+': '+k.name);
+      C.notebook(k.html+respect.replace('<p>','<details><summary>Whose knowledge?</summary><p>')+'</details>'+sources);
+      techBtns=C.controls([
+        {t:'Back',fn:()=>{if(techI>0){techI--;showTech();}}},
+        {t:techI<techs.length-1?'Next technique':'Read story card',cls:'go',fn:()=>{if(techI<techs.length-1){techI++;showTech();}else storyCard();}}
+      ]);
+      techBtns[0].el.disabled=techI===0;
+    }
+    function storyCard(){
+      phase='story';techCanvas.style.display='none';C.controls([]);
+      C.briefing('Story card',strike+'<p class="src">Source: Archae-aus <i>Yandi dish</i> fact sheet; CSIRO <i>Traditional separation techniques</i> guide.</p>','Check my understanding',quiz);
+    }
+    function quiz(){
+      phase='quiz';
+      C.chain([
+        ['After steady shaking, why did sand and grit end up low and at the back of the yandy?',['Small, dense grains slip down through the gaps between larger seeds.','Sand dissolves in the seeds and sinks.','Air pushes the sand down.'],'Shaking opens gaps for an instant. Small grains fit through them and dense grains settle, so they work down to the wood, where the dish motion carries them back.'],
+        ['Why do larger, lighter seeds rise to the top and front?',['They cannot fit down the gaps, so the small grains fill in underneath and lift them.','They are attracted to the front lip.','They are denser than the sand.'],'Big particles are pushed upward as small ones fill the spaces beneath them. The loose top layer is then carried forward to the lip.'],
+        ['Why does a toss remove husks and ash but not seeds?',['Light, flat flakes are slowed by air and carried by the breeze; compact seeds fall back.','The flakes dissolve in the air.','Seeds are magnetic.'],'Winnowing separates by how strongly air drags on a particle compared with its weight.'],
+        ['A scoop taken before shaking had lots of sand in it. Why?',['The mixture had not yet stratified into layers, so the top was still mixed.','Scooping adds sand.','The tilt was too low.'],'Separation needs the layers to form first. Scooping an unsorted mixture just moves the mixture.'],
+        ['Water from a soak looks clear. What can you conclude?',['Filtering removed suspended particles, but it may still hold dissolved substances or microbes.','It is definitely safe to drink.','It contains no dissolved salt.'],'Filtration works on particle size. Dissolved substances and microbes are tiny and pass through.'],
+        ['Leaching toxins from black bean seeds relies on which property?',['Solubility: the toxins dissolve in water and are washed away.','Magnetism.','Density: the toxins float.'],'The toxins dissolve in running water. This is expert knowledge: never try it.'],
+        ["Which part of how Baiame's Ngunnhu works is most like a sieve?",['Water keeps flowing through gaps in the stone walls while fish, guided by the river flow into pens, are held there.','It evaporates the water to leave fish.','It dissolves the fish.'],'Like a sieve, it separates by size: small particles pass, large objects are held back.']
+      ],finishAll);
+    }
+    function finishAll(correct){{
+        const lines=evidence.map((r,i)=>'Pass '+(i+1)+(i?' (sand + ash)':' (pod fragments)')+': '+r.seeds+' seeds, '+r.purity+'% purity, '+r.yieldPct+'% yield, '+r.spilt+' seeds spilt or blown'+(r.early?', '+r.early+' early scoop(s) before layering':'')+'.');
+        let pts=0;
+        for(const r of evidence){pts+=(r.purity>=92?2:r.purity>=85?1:0)+(r.yieldPct>=80?2:r.yieldPct>=65?1:0)-(r.spilt>8?1:0)-(r.early?1:0);}
+        const quizOK=correct>=6, stars=pts>=6&&quizOK?3:(pts>=3&&correct>=4)?2:1;
+        C.setLog('yandy',[...lines,'Explanation quiz: '+correct+'/7 correct (stratification by size and density, winnowing, filtration, solubility, sieving).','Learned about yandying (a Yindjibarndi word) and seed processing by Aboriginal women across arid Australia; soaks, leaching, Baiame\'s Ngunnhu.']);
+        C.finish('yandy',stars,'Coolamon Camp complete',lines.join('<br>')+'<br>Explanation quiz: '+correct+'/7.<br><small>Stars need high purity and yield in both passes, few spills, no scooping before the layers form, and correct explanations.</small>');
       }
     }
     function start(n) {
       stage=n;simStart=n===1?100:evidence[0].seeds;
       S=createSim(n===1?{seed:simStart,husk:64,sand:66}:{seed:simStart,sand:240,ash:60});
-      frequency=0;tilt=35;clock=0;lastBeat=-10;lastDirection=0;manualFreq=0;tossAt=-5;panelTime=0;moving=true;status='';
+      frequency=0;tilt=35;clock=0;lastBeat=-10;lastDirection=0;manualFreq=0;tossAt=-5;panelTime=0;moving=true;status='';early=0;phase='yandy';techCanvas.style.display='none';
       hudCanvas.style.display='block'; E.view(...closeView,{rotate:false,zoom:false});
-      C.notebook('<h3>'+ (n===1?'Separate the pods':'Separate the roasted seeds')+'</h3><p>'+ (n===1?'Dark seeds are mixed with pale pod fragments and grit. Toss to lift the light flakes into a breeze.':'Fine sand and grey ash surround the seeds. Toss to clear loose ash, then rock the dish.')+'</p><p>Set <b>2 shakes/s</b> for a steady rhythm. A gentle forward tilt helps the upper layer reach the scoop. Watch the cutaway. Scoop when at least 85% of the front pieces are seeds.</p><div class="live"></div><details><summary>Whose knowledge?</summary><p>Yindjibarndi Knowledge Holder Michael Woodley describes seed separation in the Pilbara, Western Australia. ACARA documents two rounds of yandying in Yankunytjatjara mulga-seed processing in South Australia. This particle model illustrates the physical properties involved.</p>'+sources+'</details>');
+      C.notebook('<h3>'+ (n===1?'Separate the pods':'Separate the roasted seeds')+'</h3><p>'+ (n===1?'Dark seeds are mixed with pale pod fragments and grit. Toss to lift the light flakes into a breeze.':'Fine sand and grey ash surround the seeds. Toss to clear loose ash, then rock the dish.')+'</p><p><b>Why it works:</b> each shake opens tiny gaps for an instant. <b>Small, dense</b> grains (sand, grit) drop through the gaps and sink to the wood, where the motion walks them to the back. <b>Larger, lighter</b> seeds cannot fit down the gaps, so they are lifted to the top and ride forward to the lip. Particle <b>size</b> and <b>density</b> do the sorting.</p><p>Set <b>2 shakes/s</b> (or alternate ←/→ in rhythm; ↑/↓ tilts) for a steady rhythm. A gentle forward tilt helps the upper layer reach the scoop. Watch the cutaway. Scoop when at least 85% of the front pieces are seeds.</p><div class="live"></div><details><summary>Whose knowledge?</summary>'+respect+sources+'</details>');
       C.info('<b>Pass '+n+' / 2</b> · '+(n===1?'Remove pod fragments.':'Remove sand and ash.'));
       buttons=C.controls([
         {t:'Rhythm',min:0,max:5,step:.1,v:0,u:'/s',range:v=>{frequency=v;lastBeat=-10;status='';}},
@@ -155,6 +201,7 @@ export default {
         if(roastTime<=0) C.briefing('After baking','<p>The seeds have cooled. Examine the new batch and compare its layers with the first pass.</p>','Inspect the dish',()=>start(2));
         return;
       }
+      if(phase==='tech'){techT+=dt;techs[techI].draw(tg,560,320,techT);return;}
       if(!moving)return;
       clock+=dt;
       const motion=input();S.step(dt,motion);
@@ -166,7 +213,11 @@ export default {
       drawGrains();
       panelTime+=dt;if(panelTime>.30){readings();panelTime=0;}
     });
-    C.briefing('Yandying seeds','<p>Yindjibarndi Knowledge Holder Michael Woodley describes using a wooden yandy to separate seed in the Pilbara. In a separate example, Yankunytjatjara people process mulga seeds before and after baking. You will investigate those two separations in a simplified model.</p><p>Try a slow and a steady rhythm. Watch where grit and seeds move, then decide when to scoop.</p>'+sources,'Inspect the mixture',()=>start(1));
+    const intro=()=>C.briefing('Coolamon Camp: yandying seeds','<p>A <b>yandy</b> (yandi dish, coolamon) is a shallow carved wooden dish. With a skilled rhythmic shake, a mixture of seeds, pod fragments and grit <b>sorts itself into layers</b>; a toss lets the breeze carry light husks away; the clean top layer is scooped off.</p><p>You will process <b>mulga seeds</b>: yandy out the pod fragments, roast the seeds in hot sand and ash, then yandy again to remove the sand and ash.</p>'+respect+sources,'Inspect the mixture',()=>start(1));
+    if(dbg==='shaking'){start(1);frequency=2;buttons[0].set(2);for(let i=0;i<300;i++)S.step(1/60,input());clock=5;drawGrains();readings();}
+    else if(dbg==='stage3'){evidence.push({seeds:84,purity:93,yieldPct:84,spilt:2,early:0});start(2);frequency=2;buttons[0].set(2);for(let i=0;i<240;i++)S.step(1/60,input());clock=4;drawGrains();readings();}
+    else if(dbg==='techniques'||dbg==='end'){evidence.push({seeds:84,purity:93,yieldPct:84,spilt:2,early:0},{seeds:72,purity:91,yieldPct:86,spilt:1,early:0});start(2);moving=false;techniques();if(dbg==='end'){phase='done';techCanvas.style.display='none';finishAll(7);}}
+    else intro();
   },
   key(k,down,e){keyAction?.(k,down,e);},
   exit(){keyAction=null;}

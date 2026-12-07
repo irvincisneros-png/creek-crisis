@@ -100,10 +100,12 @@ export function briefing(title, html, btn, cb) { const d = modal(`<h2>${title}</
 const PEND = {};
 export function setLog(m, lines) { PEND[m] = lines; }
 export function hud() { const n = Object.values(G.stars).reduce((a, b) => a + b, 0); $('#starc').textContent = `★ ${n} / 15`; $('#who').textContent = G.name || ''; $('#who').style.display = G.name ? '' : 'none'; }
+const DEBUG = new URLSearchParams(location.search).has('state');
 export function finish(m, stars, title, body) {
   stars = clamp(Math.round(stars), 1, 3);
-  if (PEND[m] && stars >= (G.stars[m] || 0)) G.log[m] = PEND[m]; delete PEND[m];
-  G.stars[m] = Math.max(G.stars[m] || 0, stars); save(); hud(); sfx('win'); for (let i = 0; i < stars; i++) setTimeout(() => sfx('star'), 500 + i * 260);
+  if (DEBUG) { delete PEND[m]; title += ' (practice run: not saved)'; }
+  else { if (PEND[m] && stars >= (G.stars[m] || 0)) G.log[m] = PEND[m]; delete PEND[m]; G.stars[m] = Math.max(G.stars[m] || 0, stars); save(); }
+  hud(); sfx('win'); for (let i = 0; i < stars; i++) setTimeout(() => sfx('star'), 500 + i * 260);
   const d = modal(`<h2>${title}</h2><div class="stars">${[0, 1, 2].map(i => `<i class="${i < stars ? 'on' : ''}" style="animation-delay:${.45 + i * .26}s">★</i>`).join('')}</div><p>${body}</p><div class="nx"><button class="btn" id="again">Play again</button><button class="btn go" id="tomap">Back to map</button></div>`);
   d.querySelector('#again').onclick = () => NAV.go(m); d.querySelector('#tomap').onclick = () => NAV.go('hub');
 }
